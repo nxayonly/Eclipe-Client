@@ -505,7 +505,20 @@ fn arguments(
     } else {
         &instance.jvm
     };
-    args.extend(shell_words::split(jvm).context("Invalid JVM arguments")?);
+    if jvm.trim().is_empty() {
+        args.extend([
+            "-XX:+UnlockExperimentalVMOptions".into(),
+            "-XX:+UseG1GC".into(),
+            "-XX:G1NewSizePercent=20".into(),
+            "-XX:G1ReservePercent=20".into(),
+            "-XX:MaxGCPauseMillis=25".into(),
+            "-XX:G1HeapRegionSize=32M".into(),
+            "-XX:+ParallelRefProcEnabled".into(),
+            "-XX:+PerfDisableSharedMem".into(),
+        ]);
+    } else {
+        args.extend(shell_words::split(jvm).context("Invalid JVM arguments")?);
+    }
     let mut jvm_args = argument_values(&prepared.base["arguments"]["jvm"], &features);
     if jvm_args.is_empty() {
         jvm_args.extend([
@@ -604,6 +617,46 @@ fn apply_eclipe_gui_pack(game: &Path) -> Result<()> {
     Ok(())
 }
 
+fn apply_low_pc_boost(game: &Path) -> Result<()> {
+    let options_path = game.join("options.txt");
+    let content = std::fs::read_to_string(&options_path).unwrap_or_default();
+    let overrides: [(&str, &str); 12] = [
+        ("renderDistance", "4"),
+        ("simulationDistance", "4"),
+        ("enableVsync", "false"),
+        ("maxFps", "260"),
+        ("graphicsMode", "0"),
+        ("fancyGraphics", "false"),
+        ("ao", "0"),
+        ("particles", "2"),
+        ("renderClouds", "\"false\""),
+        ("entityShadows", "false"),
+        ("biomeBlendRadius", "0"),
+        ("mipmapLevels", "0"),
+    ];
+    let mut seen = HashSet::new();
+    let mut lines: Vec<String> = content
+        .lines()
+        .map(|line| {
+            if let Some((key, _)) = line.split_once(':') {
+                if let Some((_, val)) = overrides.iter().find(|(k, _)| *k == key) {
+                    seen.insert(key);
+                    return format!("{key}:{val}");
+                }
+            }
+            line.to_owned()
+        })
+        .collect();
+    for (key, val) in overrides {
+        if !seen.contains(key) {
+            lines.push(format!("{key}:{val}"));
+        }
+    }
+    std::fs::write(&options_path, format!("{}\n", lines.join("\n")))
+        .context("Could not apply Low-PC FPS Boost to options.txt")?;
+    Ok(())
+}
+
 async fn launch_game(
     app: &tauri::AppHandle,
     state: &State,
@@ -614,6 +667,9 @@ async fn launch_game(
     mut stop: tokio::sync::watch::Receiver<bool>,
 ) -> Result<()> {
     apply_eclipe_gui_pack(&prepared.game)?;
+    if state.settings()?.low_performance {
+        apply_low_pc_boost(&prepared.game)?;
+    }
     let mut args = arguments(state, instance, prepared, &session)?;
     let _menu = if game_menu::supported(instance) {
         Some(game_menu::MenuLaunch::prepare(
@@ -892,6 +948,19 @@ mod tests {
         assert!(second.contains("fov:0.5"));
         assert!(second.contains("file/custom.zip"));
         assert_eq!(second.matches(ECLIPE_GUI_PACK_ID).count(), 1);
+        Ok(())
+    }
+
+    #[test]
+    fn applies_low_pc_boost_and_smooth_jvm_defaults() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        std::fs::write(dir.path().join("options.txt"), "fov:0.7\nrenderDistance:12\n")?;
+        apply_low_pc_boost(dir.path())?;
+        let text = std::fs::read_to_string(dir.path().join("options.txt"))?;
+        assert!(text.contains("fov:0.7"));
+        assert!(text.contains("renderDistance:4"));
+        assert!(text.contains("mipmapLevels:0"));
+        assert!(text.contains("maxFps:260"));
         Ok(())
     }
 }

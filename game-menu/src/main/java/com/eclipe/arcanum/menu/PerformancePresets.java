@@ -21,12 +21,12 @@ import net.minecraft.server.level.ParticleStatus;
 enum PerformancePresets {
     BALANCED("Balanced", 10, 6, 120),
     MAX_FPS("Max FPS", 6, 5, Options.UNLIMITED_FRAMERATE_CUTOFF),
-    LOW_SPEC("Low-spec", 4, 5, Options.UNLIMITED_FRAMERATE_CUTOFF);
+    LOW_SPEC("Low-spec", 4, 4, Options.UNLIMITED_FRAMERATE_CUTOFF);
 
     private static final Path BACKUP = FabricLoader.getInstance().getConfigDir()
         .resolve("eclipe-client").resolve("video-settings-backup.json");
     private static final String LOW_SPEC_ACTIVE = "lowSpec";
-    private static final Set<String> LOW_SPEC_OPTIONS = Set.of("entityDistance", "chunkFade", "vignette");
+    private static final Set<String> LOW_SPEC_OPTIONS = Set.of("entityDistance", "chunkFade", "vignette", "mipmapLevels");
     private static boolean lowSpecActive = loadLowSpecState();
 
     final String label;
@@ -127,7 +127,8 @@ enum PerformancePresets {
             new Change<>("chunkFade", options.chunkSectionFadeInTime(), original -> lowSpec ? 0 : original),
             new Change<>("vignette", options.vignette(), original -> !lowSpec && original),
             new Change<>("improvedTransparency", options.improvedTransparency(), original -> false),
-            new Change<>("entityShadows", options.entityShadows(), original -> false)
+            new Change<>("entityShadows", options.entityShadows(), original -> false),
+            new Change<>("mipmapLevels", options.mipmapLevels(), original -> minimalEffects ? 0 : Math.min(original, 2))
         );
     }
 
