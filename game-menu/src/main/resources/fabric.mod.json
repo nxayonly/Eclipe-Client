@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "eclipe_menu",
+  "version": "${version}",
+  "name": "Eclipe Arcanum Menu",
+  "description": "Eclipe Client's Arcanum title screen, gameplay hub, HUD and wardrobe.",
+  "authors": ["Eclipe"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": { "client": ["com.eclipe.arcanum.menu.GameplayClient"] },
+  "mixins": ["eclipe-menu.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.17.3",
+    "fabric-resource-loader-v1": "*",
+    "fabric-key-binding-api-v1": "*",
+    "minecraft": "1.21.11",
+    "java": ">=21"
+  }
+}

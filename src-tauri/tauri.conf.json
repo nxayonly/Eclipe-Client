@@ -1,0 +1,37 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Eclipe Client",
+  "mainBinaryName": "eclipe-client",
+  "version": "1.0.5",
+  "identifier": "com.eclipe.arcanum",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://127.0.0.1:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [{
+      "label": "main", "title": "Eclipe Client — Eclipe Arcanum",
+      "width": 1280, "height": 800, "minWidth": 1000, "minHeight": 650,
+      "decorations": false, "center": true, "resizable": true
+    }],
+    "security": {
+      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost; img-src 'self' asset: http://asset.localhost data: blob: https://cdn.modrinth.com https://textures.minecraft.net; style-src 'self' 'unsafe-inline'; script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IENERkJBNTY0QzVBMzU4NzYKUldSMldLUEZaS1g3emRVa2hOVkU2U2gwUUt1V1RZTGI2QXFqMjNNUjlUclVvTUR6R0huSkQvU1kK",
+      "endpoints": ["https://github.com/nxayonly/Eclipe-Client/releases/latest/download/latest.json"],
+      "requireSignedVersion": true,
+      "windows": { "installMode": "passive" }
+    }
+  },
+  "bundle": {
+    "active": true, "targets": ["nsis"], "publisher": "Eclipe",
+    "icon": ["icons/icon.ico", "icons/icon.png"],
+    "shortDescription": "Eclipe Arcanum Minecraft Java Edition launcher",
+    "windows": { "webviewInstallMode": { "type": "downloadBootstrapper" }, "nsis": { "installMode": "currentUser", "installerIcon": "icons/icon.ico", "languages": ["English"], "installerHooks": "installer-hooks.nsh" } }
+  }
+}

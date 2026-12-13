@@ -1,0 +1,12 @@
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+game-menu/.gradle/
+game-menu/build/
+game-menu/run/
+.env
+*.zip
+!src-tauri/resources/eclipe-eclipse-ui.zip
+*.exe
+*.key

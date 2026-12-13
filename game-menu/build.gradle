@@ -1,0 +1,50 @@
+plugins {
+    id 'net.fabricmc.fabric-loom-remap' version '1.14.10'
+}
+
+import groovy.json.JsonSlurper
+
+def launcherConfig = rootProject.file('../src-tauri/tauri.conf.json')
+version = providers.gradleProperty('clientVersion').getOrElse(new JsonSlurper().parse(launcherConfig).version)
+base.archivesName = 'eclipe-arcanum-menu-1.21.11'
+
+dependencies {
+    minecraft 'com.mojang:minecraft:1.21.11'
+    mappings loom.officialMojangMappings()
+    modImplementation 'net.fabricmc:fabric-loader:0.17.3'
+    modImplementation include('net.fabricmc.fabric-api:fabric-api-base:1.0.5+4ebb5c083e')
+    modImplementation include('net.fabricmc.fabric-api:fabric-resource-loader-v1:1.0.10+78c8b4663e')
+    modImplementation include('net.fabricmc.fabric-api:fabric-key-binding-api-v1:1.1.7+4fc5413f3e')
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
+
+processResources {
+    inputs.file launcherConfig
+    inputs.property 'eclipeClientVersion', project.version
+    filesMatching('fabric.mod.json') {
+        expand(version: project.version)
+    }
+    from('../public/cosmetic-assets') { into 'assets/eclipe_menu/textures/capes' }
+}
+
+jar {
+    from('../LICENSE') { rename { 'LICENSE_ECLIPE' } }
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+tasks.register('bundleLauncher', Copy) {
+    dependsOn remapJar
+    from remapJar.archiveFile
+    into '../src-tauri/resources'
+    rename { 'eclipe-arcanum-menu-1.21.11.jar' }
+}
