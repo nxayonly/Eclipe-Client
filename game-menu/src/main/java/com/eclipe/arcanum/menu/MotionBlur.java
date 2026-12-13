@@ -12,6 +12,7 @@ import com.mojang.blaze3d.textures.FilterMode;
 import com.mojang.logging.LogUtils;
 import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.util.OptionalInt;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Camera;
@@ -21,7 +22,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 import net.minecraft.world.phys.Vec3;
-import org.lwjgl.system.MemoryStack;
 import org.slf4j.Logger;
 
 public final class MotionBlur implements AutoCloseable {
@@ -34,11 +34,13 @@ public final class MotionBlur implements AutoCloseable {
         .withBlend(BlendFunction.TRANSLUCENT).withColorWrite(true, false).build();
     private static final boolean IRIS = FabricLoader.getInstance().isModLoaded("iris");
     private static final Method SHADERS_ACTIVE = shaderMethod();
+    private final ByteBuffer uniformData = ByteBuffer.allocateDirect(16).order(ByteOrder.nativeOrder());
     private TextureTarget history;
     private GpuBuffer settings;
     private boolean previous;
     private boolean failed;
     private long lastFrame;
+    private long lastCopy;
     private float lastYaw, lastPitch;
     private Vec3 lastPosition;
     private Object level;
@@ -76,28 +78,29 @@ public final class MotionBlur implements AutoCloseable {
         double motion = lastPosition == null ? 0 : position.distanceTo(lastPosition);
         if (level != client.level || now - lastFrame > 225 || motion > 5 || Math.abs(dx) + Math.abs(dy) > 70) previous = false;
         var encoder = RenderSystem.getDevice().createCommandEncoder();
-        if (previous) {
-            float amount = ClientSettings.number(Feature.MOTION_BLUR, "amount");
-            float strength = amount * Math.clamp((float) ((Math.abs(dx) + Math.abs(dy)) * .12 + motion * 2.8), 0, 1);
-            strength *= (float) Math.pow(.82, Math.max(0, (now - lastFrame) / 16.7 - 1));
+        float amount = ClientSettings.number(Feature.MOTION_BLUR, "amount");
+        float strength = amount * Math.clamp((float) ((Math.abs(dx) + Math.abs(dy)) * .12 + motion * 2.8), 0, 1);
+        strength *= (float) Math.pow(.82, Math.max(0, (now - lastFrame) / 16.7 - 1));
+        boolean moving = strength > .003f;
+        if (previous && moving) {
             String quality = ClientSettings.text(Feature.MOTION_BLUR, "quality");
-            if (strength > .003f) {
-                try (MemoryStack stack = MemoryStack.stackPush()) {
-                    ByteBuffer values = stack.malloc(16);
-                    values.putFloat(strength).putFloat(dx * .004f).putFloat(-dy * .004f)
-                        .putFloat(quality.equals("High") ? 2 : quality.equals("Low") ? 0 : 1).flip();
-                    encoder.writeToBuffer(settings.slice(), values);
-                }
-                try (var pass = encoder.createRenderPass(() -> "Eclipe world motion blur", main.getColorTextureView(), OptionalInt.empty())) {
-                    pass.setPipeline(PIPELINE);
-                    pass.setUniform("BlurSettings", settings);
-                    pass.bindTexture("HistorySampler", history.getColorTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
-                    pass.draw(0, 3);
-                }
+            uniformData.clear();
+            uniformData.putFloat(strength).putFloat(dx * .004f).putFloat(-dy * .004f)
+                .putFloat(quality.equals("High") ? 2 : quality.equals("Low") ? 0 : 1).flip();
+            encoder.writeToBuffer(settings.slice(), uniformData);
+            try (var pass = encoder.createRenderPass(() -> "Eclipe world motion blur", main.getColorTextureView(), OptionalInt.empty())) {
+                pass.setPipeline(PIPELINE);
+                pass.setUniform("BlurSettings", settings);
+                pass.bindTexture("HistorySampler", history.getColorTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
+                pass.draw(0, 3);
             }
         }
-        encoder.copyTextureToTexture(main.getColorTexture(), history.getColorTexture(), 0, 0, 0, 0, 0, main.width, main.height);
-        previous = true;
+        // Skip full-resolution framebuffer copies on every idle frame to keep FPS smooth on laptops.
+        if (moving || !previous || now - lastCopy >= 60) {
+            encoder.copyTextureToTexture(main.getColorTexture(), history.getColorTexture(), 0, 0, 0, 0, 0, main.width, main.height);
+            lastCopy = now;
+            previous = true;
+        }
         level = client.level;
         lastFrame = now;
         lastYaw = camera.yRot();

@@ -10,12 +10,11 @@ out vec4 fragColor;
 
 void main() {
     vec2 drift = Blur.yz;
-    vec3 history = texture(HistorySampler, texCoord).rgb;
+    vec2 uv = clamp(texCoord, vec2(0.001), vec2(0.999));
+    vec3 history = texture(HistorySampler, uv).rgb;
     if (Blur.w > 0.5) {
-        history = mix(history, texture(HistorySampler, texCoord - drift * 0.32).rgb, 0.38);
-    }
-    if (Blur.w > 1.5) {
-        history = mix(history, texture(HistorySampler, texCoord - drift * 0.68).rgb, 0.20);
+        float offset = Blur.w > 1.5 ? 0.55 : 0.32;
+        history = mix(history, texture(HistorySampler, clamp(uv - drift * offset, vec2(0.001), vec2(0.999))).rgb, 0.42);
     }
     fragColor = vec4(history, Blur.x);
 }

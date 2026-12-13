@@ -207,7 +207,7 @@ public final class ClientSettings {
             Control.range("y", "Vertical position", -.08f, -.5f, .5f), Control.range("z", "Depth", 0, -.5f, .5f),
             Control.range("scale", "Item scale", .9f, .3f, 1.6f));
         append(all, Feature.MOTION_BLUR, Control.range("amount", "Intensity", .35f, 0, .85f),
-            Control.choice("quality", "Quality", "Balanced", "High", "Low"));
+            Control.choice("quality", "Quality", "Low", "Balanced", "High"));
         append(all, Feature.FULLBRIGHT, Control.range("gamma", "Brightness", 6, 1, 15));
         append(all, Feature.ZOOM, Control.range("factor", "Zoom multiplier", 3, 1.1f, 8));
         append(all, Feature.SKIN_LAYERS, Control.range("depth", "Layer thickness", 1, .2f, 1.8f));

@@ -197,6 +197,15 @@ final class ModulesScreen extends GameplayScreen {
         }
 
         @Override
+        public boolean mouseClicked(MouseButtonEvent mouse, boolean doubleClick) {
+            if (visible && isMouseOver(mouse.x(), mouse.y()) && mouse.button() == 1) {
+                minecraft.setScreen(new ModuleSettingsScreen(ModulesScreen.this, feature));
+                return true;
+            }
+            return super.mouseClicked(mouse, doubleClick);
+        }
+
+        @Override
         public boolean isMouseOver(double x, double y) { return y >= gridTop && y < gridBottom && super.isMouseOver(x, y); }
 
         @Override
@@ -230,10 +239,10 @@ final class ModulesScreen extends GameplayScreen {
             float activeAmount = toggled.to(state.enabled ? 1 : 0, 165);
             float over = hovered.to((isMouseOver(mouseX, mouseY) || isFocused()) ? 1 : 0, 175);
             int accent = GameplayUi.accent();
-            int body = ARGB.srgbLerp(activeAmount * .55f + over * .40f, GameplayUi.CARD, GameplayUi.HOVER);
-            int border = ARGB.srgbLerp(activeAmount * .22f + over * .64f, GameplayUi.BORDER, accent);
+            int body = ARGB.srgbLerp(activeAmount * .62f + over * .38f, GameplayUi.CARD, GameplayUi.HOVER);
+            int border = ARGB.srgbLerp(activeAmount * .45f + over * .55f, GameplayUi.BORDER, accent);
             GameplayUi.frame(graphics, x, y, w, CARD_HEIGHT, body, border);
-            if (activeAmount > 0) graphics.fill(x, y + 2, x + 2, y + CARD_FOOTER, MenuArt.opacity(accent, activeAmount));
+            if (activeAmount > 0) graphics.fill(x, y + 2, x + 2, y + CARD_HEIGHT - 2, MenuArt.opacity(accent, activeAmount));
             int tileSize = compact ? 14 : 23;
             int iconSize = compact ? 12 : 16;
             int tileX = x + 6;
