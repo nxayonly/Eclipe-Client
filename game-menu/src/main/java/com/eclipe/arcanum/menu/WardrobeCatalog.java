@@ -40,7 +40,10 @@ final class WardrobeCatalog {
     record Extra(String slot, Item item) { }
 
     static Item active(String slot) {
-        String equipped = MenuPreferences.get().equipment(slot);
+        return find(slot, MenuPreferences.get().equipment(slot));
+    }
+
+    static Item find(String slot, String equipped) {
         if (equipped == null || equipped.isEmpty()) return null;
         for (Extra extra : EXTRA) if (extra.slot.equals(slot) && extra.item.id().equals(equipped)) return extra.item;
         for (Slot category : SLOTS) {

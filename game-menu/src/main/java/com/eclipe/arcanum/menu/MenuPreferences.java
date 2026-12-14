@@ -48,7 +48,10 @@ final class MenuPreferences {
         if (!item.isEmpty() && (slot.equals("Hats") || slot.equals("Crowns"))) {
             options.equipped.put(slot.equals("Hats") ? "Crowns" : "Hats", "");
         }
-        if (save()) return true;
+        if (save()) {
+            RemoteCosmetics.syncNow(Minecraft.getInstance().getUser().getProfileId());
+            return true;
+        }
         options.equipped = previous;
         return false;
     }
@@ -56,7 +59,10 @@ final class MenuPreferences {
     boolean resetEquipment() {
         Map<String, String> previous = options.equipped;
         options.equipped = null;
-        if (save()) return true;
+        if (save()) {
+            RemoteCosmetics.syncNow(Minecraft.getInstance().getUser().getProfileId());
+            return true;
+        }
         options.equipped = previous;
         return false;
     }
@@ -65,7 +71,10 @@ final class MenuPreferences {
         Map<String, String> previous = options.equipped;
         options.equipped = new HashMap<>();
         for (var slot : WardrobeCatalog.SLOTS) options.equipped.put(slot.name(), "");
-        if (save()) return true;
+        if (save()) {
+            RemoteCosmetics.syncNow(Minecraft.getInstance().getUser().getProfileId());
+            return true;
+        }
         options.equipped = previous;
         return false;
     }
@@ -121,6 +130,7 @@ final class MenuPreferences {
         boolean particles = true;
         boolean mouseLook = true;
         boolean originalBackdrop;
+        String cosmeticsUrl;
         Map<String, String> equipped;
     }
 

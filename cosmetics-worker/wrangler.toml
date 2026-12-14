@@ -1,0 +1,9 @@
+name = "eclipe-cosmetics-sync"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+# Create a KV namespace with: npx wrangler kv namespace create COSMETICS_KV
+# Then replace the id below with your namespace ID before running: npx wrangler deploy
+[[kv_namespaces]]
+binding = "COSMETICS_KV"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"

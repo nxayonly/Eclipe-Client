@@ -53,12 +53,12 @@ public final class WardrobeLayer extends RenderLayer<AvatarRenderState, PlayerMo
     public void submit(PoseStack pose, SubmitNodeCollector collector, int light, AvatarRenderState state, float yaw, float pitch) {
         if (!CosmeticsManager.renders(state) || state.isInvisible) return;
         SkinLayers.submit(pose, collector, light, state, getParentModel());
-        WardrobeCatalog.Item hat = WardrobeCatalog.active("Hats");
-        WardrobeCatalog.Item crown = WardrobeCatalog.active("Crowns");
-        WardrobeCatalog.Item front = WardrobeCatalog.active("Accessories");
-        WardrobeCatalog.Item back = WardrobeCatalog.active("Back Accessories");
-        WardrobeCatalog.Item wings = WardrobeCatalog.active("Wings");
-        WardrobeCatalog.Item badge = WardrobeCatalog.active("Badges");
+        WardrobeCatalog.Item hat = CosmeticsManager.equipped(state, "Hats");
+        WardrobeCatalog.Item crown = CosmeticsManager.equipped(state, "Crowns");
+        WardrobeCatalog.Item front = CosmeticsManager.equipped(state, "Accessories");
+        WardrobeCatalog.Item back = CosmeticsManager.equipped(state, "Back Accessories");
+        WardrobeCatalog.Item wings = CosmeticsManager.equipped(state, "Wings");
+        WardrobeCatalog.Item badge = CosmeticsManager.equipped(state, "Badges");
 
         pose.pushPose();
         getParentModel().head.translateAndRotate(pose);
@@ -69,23 +69,23 @@ public final class WardrobeLayer extends RenderLayer<AvatarRenderState, PlayerMo
                 case 3 -> EARS;
                 default -> HALO;
             };
-            draw(part, pose, collector, light, hat);
+            draw(part, pose, collector, light, state, hat);
         }
-        if (crown != null) draw(CROWN, pose, collector, light, crown);
-        if (front != null && front.index() == 3) draw(MASK, pose, collector, light, front);
+        if (crown != null) draw(CROWN, pose, collector, light, state, crown);
+        if (front != null && front.index() == 3) draw(MASK, pose, collector, light, state, front);
         pose.popPose();
 
         pose.pushPose();
         getParentModel().body.translateAndRotate(pose);
-        if (badge != null) draw(BADGE, pose, collector, light, badge);
+        if (badge != null) draw(BADGE, pose, collector, light, state, badge);
         if (back != null) {
             if (back.index() == 0 || back.index() == 2) {
                 pose.pushPose();
                 pose.translate(0, .39, .18);
                 pose.mulPose(Axis.ZP.rotationDegrees(38));
-                draw(SWORD, pose, collector, light, back);
+                draw(SWORD, pose, collector, light, state, back);
                 pose.popPose();
-            } else draw(BAG, pose, collector, light, back);
+            } else draw(BAG, pose, collector, light, state, back);
         }
         if (wings != null) {
             for (int side : new int[] {-1, 1}) {
@@ -93,7 +93,7 @@ public final class WardrobeLayer extends RenderLayer<AvatarRenderState, PlayerMo
                 pose.translate(side * .19, .29, .16);
                 pose.mulPose(Axis.YP.rotationDegrees(side * (22 + wings.index() * 4 + 11 * Mth.sin(state.ageInTicks * .13f))));
                 pose.scale(side, 1f + wings.index() * .042f, 1);
-                draw(WING, pose, collector, light, wings);
+                draw(WING, pose, collector, light, state, wings);
                 pose.popPose();
             }
         }
@@ -106,14 +106,14 @@ public final class WardrobeLayer extends RenderLayer<AvatarRenderState, PlayerMo
                 case 2 -> ORB;
                 default -> CRYSTAL;
             };
-            draw(part, pose, collector, light, front);
+            draw(part, pose, collector, light, state, front);
             pose.popPose();
         }
         pose.popPose();
     }
 
-    private static void draw(ModelPart part, PoseStack pose, SubmitNodeCollector collector, int light, WardrobeCatalog.Item item) {
-        int color = CosmeticsManager.color(item);
+    private static void draw(ModelPart part, PoseStack pose, SubmitNodeCollector collector, int light, AvatarRenderState state, WardrobeCatalog.Item item) {
+        int color = CosmeticsManager.color(state, item);
         collector.submitModelPart(part, pose, MATERIAL, light, OverlayTexture.NO_OVERLAY, null, false, false, color, null, 0);
     }
 
