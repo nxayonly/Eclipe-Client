@@ -27,6 +27,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import org.slf4j.Logger;
 
 final class RemoteCosmetics {
+    private static final String DEFAULT_URL = "https://eclipe-cosmetics-sync.eclipeclient.workers.dev";
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Gson GSON = new Gson();
     private static final long CACHE_TTL_MS = 60_000L;
@@ -54,7 +55,7 @@ final class RemoteCosmetics {
         if (env != null && !env.trim().isEmpty()) return stripTrailingSlash(env.trim());
         String pref = MenuPreferences.get().options.cosmeticsUrl;
         if (pref != null && !pref.trim().isEmpty()) return stripTrailingSlash(pref.trim());
-        return "";
+        return DEFAULT_URL;
     }
 
     private static String stripTrailingSlash(String url) {

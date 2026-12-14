@@ -6,4 +6,4 @@ compatibility_date = "2026-01-01"
 # Then replace the id below with your namespace ID before running: npx wrangler deploy
 [[kv_namespaces]]
 binding = "COSMETICS_KV"
-id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+id = "7478ac580083464e97020a64afb9d1d3"
