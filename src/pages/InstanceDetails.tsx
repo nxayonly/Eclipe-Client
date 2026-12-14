@@ -80,7 +80,11 @@ function ContentPanel({ entry }: { entry: Instance }) {
       onBack={() => { setBrowsing(null); refresh() }}/></section>
   }
   const contentTabs: [string, string][] = [['all', 'All'], ['mod', 'Mods'], ['resourcepack', 'Resource Packs'], ['shader', 'Shaders'], ['datapack', 'Data Packs']]
+  const hasFlashback = items.some(i => i.project === '4das1Fjq' || i.title.toLowerCase().includes('flashback') || i.file.toLowerCase().includes('flashback'))
   return <section className="panel form-stack"><div className="section-head"><div><h2>Installed content</h2><p>{items.length} files</p></div><div className="actions">
+    {entry.loader === 'fabric' && (hasFlashback
+      ? <button className="btn small" onClick={()=>void perform(()=>fileAction(entry.id,'open','flashback'),undefined,false)}><FolderOpen size={15}/> Replays</button>
+      : <button className="btn small" disabled={!!active} onClick={()=>void perform(()=>api('install',{ id:entry.id,project:'4das1Fjq',version:'' }),'Installing Flashback Replay…')}><Download size={15}/> Add Flashback</button>)}
     {canAddSodium && <button className="btn small" disabled={!!active} onClick={()=>setBrowsing('sodium')}><Download size={15}/> Add Sodium</button>}
     <button className="btn small" onClick={()=>void perform(()=>upload(),undefined,false)}><Upload size={15}/> Upload file</button><button className="btn primary small" onClick={()=>setBrowsing('content')}>Browse Content</button>
   </div></div>

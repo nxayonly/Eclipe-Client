@@ -208,7 +208,8 @@ public final class TitleMenu {
     }
 
     private void openFlashback() {
-        for (String name : List.of("com.moulberry.flashback.screen.ReplaySelectScreen",
+        for (String name : List.of("com.moulberry.flashback.screen.select_replay.SelectReplayScreen",
+            "com.moulberry.flashback.screen.ReplaySelectScreen",
             "com.moulberry.flashback.screen.SelectReplayScreen")) {
             try {
                 Class<?> type = Class.forName(name);

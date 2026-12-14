@@ -797,6 +797,31 @@ async fn stream_log<R: tokio::io::AsyncRead + Unpin>(
         let _ = app.emit("game-log", json!({"id":id,"line":redacted}));
     }
 }
+fn has_flashback_mod(mods_dir: &Path) -> bool {
+    std::fs::read_dir(mods_dir)
+        .ok()
+        .into_iter()
+        .flatten()
+        .filter_map(Result::ok)
+        .any(|entry| {
+            let name = entry.file_name().to_string_lossy().to_ascii_lowercase();
+            name.contains("flashback") && (name.ends_with(".jar") || name.ends_with(".jar.disabled"))
+        })
+}
+
+async fn ensure_flashback(state: &State, entry: &Instance, job: &Job) {
+    if entry.loader != "fabric" || job.offline {
+        return;
+    }
+    let Ok(game) = state.directory(entry) else {
+        return;
+    };
+    if has_flashback_mod(&game.join("mods")) {
+        return;
+    }
+    let _ = crate::content::install(state, entry, "4das1Fjq", "", job).await;
+}
+
 pub async fn run(
     app: &tauri::AppHandle,
     state: &State,
@@ -819,6 +844,9 @@ pub async fn run(
     let prepared = prepare(state, &entry, job).await?;
     entry.installed = true;
     state.db.put("instances", &entry.id, &entry)?;
+    if game.is_some() {
+        ensure_flashback(state, &entry, job).await;
+    }
     if let Some((mut session, stop)) = game {
         auth::launch_account(state, &session.account.id, session.offline)?.ensure_ready()?;
         if session.needs_refresh() {
@@ -961,6 +989,15 @@ mod tests {
         assert!(text.contains("renderDistance:4"));
         assert!(text.contains("mipmapLevels:0"));
         assert!(text.contains("maxFps:260"));
+        Ok(())
+    }
+
+    #[test]
+    fn detects_flashback_mod_enabled_or_disabled() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        assert!(!has_flashback_mod(dir.path()));
+        std::fs::write(dir.path().join("flashback-0.39.10.jar.disabled"), b"")?;
+        assert!(has_flashback_mod(dir.path()));
         Ok(())
     }
 }
