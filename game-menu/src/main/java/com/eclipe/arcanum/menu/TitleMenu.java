@@ -44,6 +44,8 @@ public final class TitleMenu {
     private long pressedAt;
     private Runnable pending;
 
+    private final List<AbstractWidget> ownWidgets = new ArrayList<>();
+
     public TitleMenu(TitleScreen screen, Minecraft client) {
         this.screen = screen;
         this.client = client;
@@ -61,11 +63,16 @@ public final class TitleMenu {
                 "modmenu.title", "modmenu.mods").contains(key(widget)) || isFlashbackWidget(widget)).toList();
     }
 
-    private static boolean isFlashbackWidget(AbstractWidget widget) {
+    public boolean isEclipeWidget(AbstractWidget widget) {
+        return ownWidgets.contains(widget);
+    }
+
+    public static boolean isFlashbackWidget(AbstractWidget widget) {
         String cls = widget.getClass().getName().toLowerCase(java.util.Locale.ROOT);
         String msg = widget.getMessage().getString().toLowerCase(java.util.Locale.ROOT);
-        return cls.contains("flashback") || key(widget).toLowerCase(java.util.Locale.ROOT).contains("flashback")
-            || msg.equals("flashback") || msg.equals("replays");
+        String k = key(widget).toLowerCase(java.util.Locale.ROOT);
+        return cls.contains("flashback") || k.contains("flashback") || k.contains("replay")
+            || msg.contains("flashback") || msg.contains("replay");
     }
 
     public List<AbstractWidget> widgets(List<AbstractWidget> originals, Component multiplayerReason) {
@@ -159,6 +166,8 @@ public final class TitleMenu {
                 }
             });
         }
+        ownWidgets.clear();
+        ownWidgets.addAll(widgets);
         return widgets;
     }
 

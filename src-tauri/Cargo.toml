@@ -1,6 +1,6 @@
 [package]
 name = "eclipe-client"
-version = "1.0.8"
+version = "1.0.9"
 edition = "2021"
 description = "Eclipe Client — Eclipe Arcanum Minecraft Java Edition launcher"
 

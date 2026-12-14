@@ -26,7 +26,7 @@ abstract class TitleScreenMixin extends Screen {
         super(title);
     }
 
-    @Inject(method = "init", at = @At("RETURN"))
+    @Inject(method = "init", at = @At("RETURN"), order = 2000)
     private void eclipe$layout(CallbackInfo ci) {
         TitleScreen screen = (TitleScreen) (Object) this;
         eclipe$essential = null;
@@ -61,14 +61,16 @@ abstract class TitleScreenMixin extends Screen {
     @Inject(method = "render", at = @At("HEAD"), cancellable = true)
     private void eclipe$render(GuiGraphics graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         if (eclipe$menu == null) return;
-        if (eclipe$essential != null) {
-            var widgets = children();
-            for (int i = widgets.size() - 1; i >= 0; i--) {
-                var widget = widgets.get(i);
-                if (eclipe$essential.isProxy(widget)) removeWidget(widget);
+        var widgets = children();
+        for (int i = widgets.size() - 1; i >= 0; i--) {
+            var widget = widgets.get(i);
+            if (widget instanceof AbstractWidget aw && TitleMenu.isFlashbackWidget(aw) && !eclipe$menu.isEclipeWidget(aw)) {
+                removeWidget(widget);
+            } else if (eclipe$essential != null && eclipe$essential.isProxy(widget)) {
+                removeWidget(widget);
             }
-            eclipe$essential.hideSidebar();
         }
+        if (eclipe$essential != null) eclipe$essential.hideSidebar();
         eclipe$menu.renderScene(graphics);
         super.render(graphics, mouseX, mouseY, delta);
         if (realmsNotificationsScreen != null) realmsNotificationsScreen.render(graphics, mouseX, mouseY, delta);
