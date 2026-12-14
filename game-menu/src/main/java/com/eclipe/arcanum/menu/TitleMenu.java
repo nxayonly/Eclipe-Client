@@ -15,6 +15,7 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.gui.screens.AlertScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.options.AccessibilityOptionsScreen;
 import net.minecraft.client.gui.screens.options.LanguageSelectScreen;
@@ -57,13 +58,24 @@ public final class TitleMenu {
         return children.stream().filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast)
             .filter(widget -> VANILLA_ACTIONS.contains(key(widget)) || List.of("narrator.button.language", "narrator.button.accessibility",
                 "options.language", "options.accessibility", "accessibility.onboarding.accessibility.button",
-                "modmenu.title", "modmenu.mods").contains(key(widget))).toList();
+                "modmenu.title", "modmenu.mods").contains(key(widget)) || isFlashbackWidget(widget)).toList();
+    }
+
+    private static boolean isFlashbackWidget(AbstractWidget widget) {
+        String cls = widget.getClass().getName().toLowerCase(java.util.Locale.ROOT);
+        String msg = widget.getMessage().getString().toLowerCase(java.util.Locale.ROOT);
+        return cls.contains("flashback") || key(widget).toLowerCase(java.util.Locale.ROOT).contains("flashback")
+            || msg.equals("flashback") || msg.equals("replays");
     }
 
     public List<AbstractWidget> widgets(List<AbstractWidget> originals, Component multiplayerReason) {
         Map<String, AbstractButton> actions = new HashMap<>();
+        AbstractButton flashbackButton = null;
         for (AbstractWidget original : originals) {
-            if (original instanceof AbstractButton button) actions.put(key(button), button);
+            if (original instanceof AbstractButton button) {
+                if (isFlashbackWidget(button)) flashbackButton = button;
+                else actions.put(key(button), button);
+            }
         }
         List<AbstractWidget> widgets = new ArrayList<>();
         int width = screen.width;
@@ -73,7 +85,8 @@ public final class TitleMenu {
         menuWidth = Math.min(menuWidth, width / 2 - margin);
         int menuX = width - margin - menuWidth;
         boolean essentialShortcut = EssentialTitleCompat.showsShortcut();
-        int rowCount = (client.isDemo() ? 6 : 7) + (essentialShortcut ? 1 : 0);
+        boolean flashbackShortcut = flashbackButton != null || FabricLoader.getInstance().isModLoaded("flashback");
+        int rowCount = client.isDemo() ? 4 : 5;
         int gap = height >= 270 ? 5 : 4;
         int contentTop = logoTop() + Math.round(logoWidth() * 100f / 530f) + 13;
         int contentBottom = height - 39;
@@ -95,17 +108,33 @@ public final class TitleMenu {
         menuY += step;
         widgets.add(link("Mods", 3, menuX, menuY, menuWidth, rowHeight, () -> MenuScreens.openMods(screen)));
         menuY += step;
-        widgets.add(link("Cosmetics", 4, menuX, menuY, menuWidth, rowHeight, () -> client.setScreen(new MenuScreens.Wardrobe(screen))));
-        menuY += step;
-        if (essentialShortcut) {
-            widgets.add(link("Essential", 1, menuX, menuY, menuWidth, rowHeight, () -> EssentialTitleCompat.open(screen)));
-            menuY += step;
-        }
-        widgets.add(link("Eclipe Settings", 5, menuX, menuY, menuWidth, rowHeight, this::openSettings));
-        menuY += step;
         int firstWidth = (menuWidth - gap) / 2;
         widgets.add(vanilla(actions, "menu.options", 6, menuX, menuY, firstWidth, rowHeight, null));
         widgets.add(vanilla(actions, "menu.quit", 7, menuX + firstWidth + gap, menuY, menuWidth - firstWidth - gap, rowHeight, null));
+
+        // Top-right icon bar: Flashback, Essential, Cosmetics, Eclipe Settings
+        int iconSize = 22;
+        int iconGap = 5;
+        int topY = 12;
+        int topX = width - 12 - iconSize;
+        widgets.add(topIcon("Eclipe Settings", 5, topX, topY, iconSize, this::openSettings));
+        topX -= iconSize + iconGap;
+        widgets.add(topIcon("Cosmetics", 4, topX, topY, iconSize, () -> client.setScreen(new MenuScreens.Wardrobe(screen))));
+        if (essentialShortcut) {
+            topX -= iconSize + iconGap;
+            widgets.add(topIcon("Essential", 1, topX, topY, iconSize, () -> EssentialTitleCompat.open(screen)));
+        }
+        if (flashbackShortcut) {
+            topX -= iconSize + iconGap;
+            AbstractButton captured = flashbackButton;
+            widgets.add(flashbackTopIcon(topX, topY, iconSize, input -> {
+                if (captured != null) {
+                    captured.onPress(input);
+                } else {
+                    openFlashback();
+                }
+            }));
+        }
 
         int avatarWidth = Math.min(width * 34 / 100, 270);
         int avatarTop = Math.max(contentTop, height * 28 / 100);
@@ -151,6 +180,51 @@ public final class TitleMenu {
 
     private MenuButton link(String label, int icon, int x, int y, int width, int height, Runnable action) {
         return new MenuButton(x, y, width, height, Component.literal(label), icon, input -> schedule(action));
+    }
+
+    private MenuButton topIcon(String tooltip, int icon, int x, int y, int size, Runnable action) {
+        MenuButton button = new MenuButton(x, y, size, size, Component.empty(), icon, input -> schedule(action));
+        button.setTooltip(Tooltip.create(Component.literal(tooltip)));
+        return button;
+    }
+
+    private MenuButton flashbackTopIcon(int x, int y, int size, java.util.function.Consumer<InputWithModifiers> action) {
+        MenuButton button = new MenuButton(x, y, size, size, Component.empty(), -1, input -> schedule(() -> action.accept(input))) {
+            @Override
+            protected void renderContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+                super.renderContents(graphics, mouseX, mouseY, partialTick);
+                int cx = getX() + getWidth() / 2;
+                int cy = getY() + getHeight() / 2;
+                int color = active ? MenuArt.WHITE : 0xff8d789f;
+                // Crisp replay/rewind camera icon
+                graphics.renderOutline(cx - 6, cy - 4, 12, 8, color);
+                graphics.fill(cx - 2, cy - 2, cx - 1, cy + 2, color);
+                graphics.fill(cx + 1, cy - 2, cx + 2, cy + 2, color);
+                graphics.fill(cx + 2, cy - 1, cx + 3, cy + 1, color);
+            }
+        };
+        button.setTooltip(Tooltip.create(Component.literal("Flashback")));
+        return button;
+    }
+
+    private void openFlashback() {
+        for (String name : List.of("com.moulberry.flashback.screen.ReplaySelectScreen",
+            "com.moulberry.flashback.screen.SelectReplayScreen")) {
+            try {
+                Class<?> type = Class.forName(name);
+                net.minecraft.client.gui.screens.Screen target;
+                try {
+                    target = (net.minecraft.client.gui.screens.Screen) type.getConstructor(net.minecraft.client.gui.screens.Screen.class).newInstance(screen);
+                } catch (NoSuchMethodException e) {
+                    target = (net.minecraft.client.gui.screens.Screen) type.getConstructor().newInstance();
+                }
+                client.setScreen(target);
+                return;
+            } catch (ReflectiveOperationException | LinkageError ignored) {
+            }
+        }
+        client.setScreen(new AlertScreen(() -> client.setScreen(screen), Component.literal("Flashback"),
+            Component.literal("Open Flashback from the Mod Menu or press its keybind.")));
     }
 
     private static String key(AbstractWidget widget) {

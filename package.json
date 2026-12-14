@@ -1,6 +1,6 @@
 {
   "name": "eclipe-client",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "Eclipe Arcanum Minecraft Java Edition desktop launcher",
   "scripts": {
     "test": "vitest run",

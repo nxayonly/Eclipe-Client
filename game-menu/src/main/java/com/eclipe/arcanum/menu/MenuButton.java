@@ -13,7 +13,7 @@ import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 
-final class MenuButton extends AbstractButton {
+class MenuButton extends AbstractButton {
     private final int icon;
     private final Consumer<InputWithModifiers> action;
     private float highlight;
@@ -67,11 +67,14 @@ final class MenuButton extends AbstractButton {
         graphics.fill(x + width - 5, y + height - 1, x + width, y + height, accent);
 
         Font font = Minecraft.getInstance().font;
-        int iconSize = Math.min(17, height - 2);
+        int iconSize = Math.min(17, height - 4);
+        boolean iconOnly = getMessage().getString().isEmpty();
+        int iconX = iconOnly ? x + (width - iconSize) / 2 : x + 5;
         int left = x + (icon < 0 ? 6 : iconSize + 11);
         int textY = y + (height - font.lineHeight) / 2 + (press > .34f && animated ? 1 : 0);
-        if (icon >= 0) MenuArt.icon(graphics, icon, x + 5, y + (height - iconSize) / 2, iconSize,
+        if (icon >= 0) MenuArt.icon(graphics, icon, iconX, y + (height - iconSize) / 2, iconSize,
             active ? MenuArt.WHITE : 0xff8d789f);
+        if (iconOnly) return;
         int available = Math.max(1, x + width - left - 4);
         float textScale = Mth.clamp(available / (float) Math.max(1, font.width(getMessage())), .76f, 1f);
         var text = Language.getInstance().getVisualOrder(font.substrByWidth(getMessage(), (int) (available / textScale)));

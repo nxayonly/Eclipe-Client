@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState, type CSSProperties } from 'react'
 import { MotionConfig, motion } from 'framer-motion'
-import { Activity, Box, CircleHelp, Compass, Download, House, LayoutGrid, LogOut, Maximize, Minus, PanelLeftClose, PanelLeftOpen, ScanFace, Settings, Sparkles, Square, Users, X } from 'lucide-react'
+import { Activity, Box, Camera, CircleHelp, Compass, Download, House, LayoutGrid, LogOut, Maximize, Minus, PanelLeftClose, PanelLeftOpen, ScanFace, Settings, Sparkles, Square, Users, X } from 'lucide-react'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { listen } from '@tauri-apps/api/event'
 import { api, currentJob, desktop, requiresMinecraftAccount } from './services/launcher'
@@ -15,6 +15,7 @@ const InstanceDetails = lazy(() => import('./pages/InstanceDetails'))
 const CreateInstance = lazy(() => import('./pages/CreateInstance'))
 const ImportInstance = lazy(() => import('./pages/ImportInstance'))
 const BrowseContent = lazy(() => import('./pages/BrowseContent'))
+const Screenshots = lazy(() => import('./pages/Screenshots'))
 const SkinSelector = lazy(() => import('./pages/SkinSelector'))
 const SkinEditor = lazy(() => import('./pages/SkinEditor'))
 const Cosmetics = lazy(() => import('./pages/Cosmetics'))
@@ -24,9 +25,10 @@ const SettingsPage = lazy(() => import('./pages/Settings'))
 
 const navigation = [
   { page: 'home', label: 'Home', icon: House }, { page: 'instances', label: 'Instances', icon: LayoutGrid },
-  { page: 'browse', label: 'Browse Content', icon: Compass }, { page: 'skins', label: 'Skin Selector', icon: ScanFace },
-  { page: 'wardrobe', label: 'Cosmetics', icon: Sparkles }, { page: 'accounts', label: 'Accounts', icon: Users },
-  { page: 'downloads', label: 'Downloads', icon: Download }, { page: 'settings', label: 'Settings', icon: Settings },
+  { page: 'browse', label: 'Browse Content', icon: Compass }, { page: 'screenshots', label: 'Screenshots', icon: Camera },
+  { page: 'skins', label: 'Skin Selector', icon: ScanFace }, { page: 'wardrobe', label: 'Cosmetics', icon: Sparkles },
+  { page: 'accounts', label: 'Accounts', icon: Users }, { page: 'downloads', label: 'Downloads', icon: Download },
+  { page: 'settings', label: 'Settings', icon: Settings },
 ] as const
 const labels: Partial<Record<Page,string>> = { new: 'New instance', import: 'Import instance', detail: 'Instance details', editor: 'Skin editor' }
 export const themes = {
@@ -85,6 +87,7 @@ function Route({ page }: { page: Page }) {
     case 'import': return <ImportInstance/>
     case 'detail': return <InstanceDetails/>
     case 'browse': return <BrowseContent/>
+    case 'screenshots': return <Screenshots/>
     case 'skins': return <SkinSelector/>
     case 'editor': return <SkinEditor/>
     case 'wardrobe': return <Cosmetics/>

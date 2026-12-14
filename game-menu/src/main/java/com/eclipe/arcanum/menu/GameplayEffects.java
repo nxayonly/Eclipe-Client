@@ -20,12 +20,25 @@ public final class GameplayEffects {
 
     static void captureScreenshot() { screenshotTicks = 3; }
 
+    static void captureScreenshotSafe(Minecraft client) {
+        client.execute(() -> {
+            if (client.level == null) return;
+            try {
+                Screenshot.grab(client.gameDirectory, client.getMainRenderTarget(),
+                    message -> client.execute(() -> client.gui.getChat().addMessage(message)));
+            } catch (Throwable t) {
+                com.mojang.logging.LogUtils.getLogger().warn("Screenshot capture failed", t);
+                GameplayClient.notify(Component.literal("Screenshot failed: " + t.getClass().getSimpleName()));
+            }
+        });
+    }
+
     static void tick(Minecraft client) {
         var player = client.player;
         var level = client.level;
         if (player == null || level == null) return;
         if (screenshotTicks > 0 && --screenshotTicks == 0) {
-            Screenshot.grab(client.gameDirectory, client.getMainRenderTarget(), message -> client.execute(() -> client.gui.getChat().addMessage(message)));
+            captureScreenshotSafe(client);
         }
         if (player.tickCount % 5 == 0) {
             boolean lightsEnabled = !PerformancePresets.lowSpecActive() && Modules.enabled(Feature.LIGHTS);

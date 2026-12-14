@@ -27,6 +27,6 @@ export type FileEntry = { name: string; size: number; directory: boolean; modifi
 export type CosmeticConfig = { equipped?: Record<string, string>; favorites?: string[]; color?: string; particleColor?: string; speed?: number }
 export type Preset = { id: string; name: string; value: CosmeticConfig }
 export type Draft = { name: string; image: string; model: Skin['model'] }
-export type Page = 'home' | 'instances' | 'browse' | 'skins' | 'wardrobe' | 'accounts' | 'downloads' | 'settings' | 'new' | 'import' | 'detail' | 'editor'
+export type Page = 'home' | 'instances' | 'browse' | 'screenshots' | 'skins' | 'wardrobe' | 'accounts' | 'downloads' | 'settings' | 'new' | 'import' | 'detail' | 'editor'
 export type LaunchAccount = 'ready' | 'signIn' | 'verifyOwnership' | 'reauthenticate'
 export type Snapshot = { version: string; settings: Settings; accounts: Account[]; instances: Instance[]; skins: Skin[]; cosmetics: CosmeticConfig; presets: Preset[]; editor: Draft | null; recentContent: Installed[]; launchAccount: LaunchAccount; offlineReady: boolean; microsoftConfigured: boolean }

@@ -76,7 +76,13 @@ public final class GameplayClient implements ClientModInitializer {
         if (client.getWindow().handle() != window || action != GLFW.GLFW_PRESS) return false;
         lastActivity = Util.getMillis();
         if (hub != null && hub.matches(input) && toggleHub(client)) return true;
-        if (client.level != null && client.screen == null) Modules.keyPressed(input.key());
+        if (client.level != null && client.screen == null) {
+            if (client.options.keyScreenshot.matches(input)) {
+                GameplayEffects.captureScreenshotSafe(client);
+                return true;
+            }
+            Modules.keyPressed(input.key());
+        }
         return false;
     }
 
