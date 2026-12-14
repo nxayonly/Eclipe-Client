@@ -43,7 +43,11 @@ public final class WardrobeLayer extends RenderLayer<AvatarRenderState, PlayerMo
         -.45f, 3, -.45f, .9f, 3, .9f);
     private static final ModelPart BAG = shape(-3.2f, 3, 2.4f, 6.4f, 7, 2.8f, -2.4f, 4, 5, 4.8f, 4, .9f);
     private static final ModelPart BADGE = shape(1.4f, 2.5f, -2.5f, 1.65f, 1.65f, .5f);
+    private static final ModelPart TOP_HAT = shape(-5.5f, -9f, -5.5f, 11, 1, 11, -3.5f, -15f, -3.5f, 7, 6, 7);
+    private static final ModelPart BLACK_HAT = shape(-5f, -8.8f, -6.5f, 10, 1, 11.5f, -4.2f, -11.8f, -4.2f, 8.4f, 3, 8.4f);
     private static final RenderType MATERIAL = RenderTypes.entityCutoutNoCull(MenuArt.texture("cosmetic"));
+    private static final RenderType HAT_TOP_MATERIAL = RenderTypes.entityCutoutNoCull(MenuArt.texture("hat_top"));
+    private static final RenderType HAT_BLACK_MATERIAL = RenderTypes.entityCutoutNoCull(MenuArt.texture("hat_black"));
 
     public WardrobeLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent) {
         super(parent);
@@ -63,13 +67,19 @@ public final class WardrobeLayer extends RenderLayer<AvatarRenderState, PlayerMo
         pose.pushPose();
         getParentModel().head.translateAndRotate(pose);
         if (hat != null) {
-            ModelPart part = switch (hat.index()) {
-                case 1 -> HORNS;
-                case 2 -> WIZARD;
-                case 3 -> EARS;
-                default -> HALO;
-            };
-            draw(part, pose, collector, light, state, hat);
+            if (hat.index() == 6 || hat.index() == 7) {
+                ModelPart part = hat.index() == 6 ? TOP_HAT : BLACK_HAT;
+                RenderType mat = hat.index() == 6 ? HAT_TOP_MATERIAL : HAT_BLACK_MATERIAL;
+                collector.submitModelPart(part, pose, mat, light, OverlayTexture.NO_OVERLAY, null, false, false, 0xffffffff, null, 0);
+            } else {
+                ModelPart part = switch (hat.index()) {
+                    case 1 -> HORNS;
+                    case 2 -> WIZARD;
+                    case 3 -> EARS;
+                    default -> HALO;
+                };
+                draw(part, pose, collector, light, state, hat);
+            }
         }
         if (crown != null) draw(CROWN, pose, collector, light, state, crown);
         if (front != null && front.index() == 3) draw(MASK, pose, collector, light, state, front);

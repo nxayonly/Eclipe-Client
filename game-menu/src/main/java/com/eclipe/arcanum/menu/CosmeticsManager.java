@@ -28,7 +28,8 @@ public final class CosmeticsManager {
             var cape = WardrobeCatalog.active("Capes");
             if (cape != null) {
                 PlayerSkin original = state.skin;
-                state.skin = PlayerSkin.insecure(original.body(), WardrobeCatalog.capeTexture(cape), original.elytra(), original.model());
+                var capeTex = WardrobeCatalog.capeTexture(cape);
+                state.skin = PlayerSkin.insecure(original.body(), capeTex, capeTex, original.model());
                 state.showCape = true;
             }
         } else if (avatar instanceof Player player) {
@@ -38,7 +39,8 @@ public final class CosmeticsManager {
                 WardrobeCatalog.Item cape = remote.equipped().get("Capes");
                 if (cape != null) {
                     PlayerSkin original = state.skin;
-                    state.skin = PlayerSkin.insecure(original.body(), WardrobeCatalog.capeTexture(cape), original.elytra(), original.model());
+                    var capeTex = WardrobeCatalog.capeTexture(cape);
+                    state.skin = PlayerSkin.insecure(original.body(), capeTex, capeTex, original.model());
                     state.showCape = true;
                 }
             }

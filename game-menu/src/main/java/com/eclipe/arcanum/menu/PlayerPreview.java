@@ -185,7 +185,7 @@ final class PlayerPreview extends AbstractWidget {
                 lastBody = body;
                 lastCape = cape;
                 PlayerModelType model = body == null ? source.model() : "slim".equals(profile.model) ? PlayerModelType.SLIM : PlayerModelType.WIDE;
-                lastSkin = PlayerSkin.insecure(body == null ? source.body() : body, cape == null ? source.cape() : cape, source.elytra(), model);
+                lastSkin = PlayerSkin.insecure(body == null ? source.body() : body, cape == null ? source.cape() : cape, cape == null ? source.elytra() : cape, model);
             }
             return lastSkin;
         }

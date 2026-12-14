@@ -40,6 +40,8 @@ final class WardrobeCatalog {
         new Extra("Wings", new Item("eclipse-wings", "Eclipse Wings", 7, 0xffad60ff, null)),
         new Extra("Crowns", new Item("arcanum-crown", "Arcanum Crown", 2, 0xffd3a0ff, null)),
         new Extra("Hats", new Item("purple-halo", "Purple Halo", 5, 0xffba75ff, null)),
+        new Extra("Hats", new Item("top-hat", "Top Hat", 6, 0xffffffff, null)),
+        new Extra("Hats", new Item("black-hat", "Black Hat", 7, 0xffffffff, null)),
         new Extra("Back Accessories", new Item("shadow-katana", "Shadow Katana", 2, 0xff7153ae, null)),
         new Extra("Particles", new Item("void-particles", "Void Particles", 6, 0xff8750df, null)),
         new Extra("Auras", new Item("eclipse-aura", "Eclipse Aura", 2, 0xffba68ff, null)),
