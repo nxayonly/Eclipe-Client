@@ -179,7 +179,7 @@ final class PlayerPreview extends AbstractWidget {
             PlayerSkin source = official.get();
             ClientAsset.Texture body = launcherBody.getNow(null);
             WardrobeCatalog.Item capeItem = WardrobeCatalog.active("Capes");
-            ClientAsset.Texture cape = capeItem == null ? launcherCape.getNow(null) : capeItem.cape();
+            ClientAsset.Texture cape = capeItem == null ? launcherCape.getNow(null) : WardrobeCatalog.capeTexture(capeItem);
             if (source != lastSource || body != lastBody || cape != lastCape) {
                 lastSource = source;
                 lastBody = body;

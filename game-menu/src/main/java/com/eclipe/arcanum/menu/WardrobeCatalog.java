@@ -8,6 +8,7 @@ import net.minecraft.resources.Identifier;
 
 final class WardrobeCatalog {
     private static final String[] CAPES = {"arcanum", "lunar", "void", "galaxy", "crimson", "frost", "solar"};
+    private static final ClientAsset.Texture[] SUNG_JIN_WOO_FRAMES = createAnimatedFrames("capes/sung_jin_woo/frame_", 93);
     private static final int[] COLORS = {0xffac67f4, 0xffdec5ff, 0xff6b4d92, 0xffba759c, 0xffb78cff, 0xff99d9ff, 0xfff2bb68};
     static final List<Slot> SLOTS = List.of(
         new Slot("Capes", "Arcanum Cape", "Lunar Eclipse Cape", "Void Cape", "Galaxy Cape", "Crimson Eclipse Cape", "Frost Cape", "Solar Cape"),
@@ -24,6 +25,8 @@ final class WardrobeCatalog {
     static final List<Extra> EXTRA = List.of(
         new Extra("Capes", new Item("cape-shadow-mantle", "Shadow Mantle", 7, 0xff654a96,
             new ClientAsset.ResourceTexture(Identifier.fromNamespaceAndPath("eclipe_menu", "capes/cape-shadow-mantle")))),
+        new Extra("Capes", new Item("cape-sung-jin-woo", "Sung Jin-Woo Cape", 8, 0xff7c3aed,
+            SUNG_JIN_WOO_FRAMES[0])),
         new Extra("Wings", new Item("void-wings", "Void Wings", 6, 0xff583c7f, null)),
         new Extra("Wings", new Item("eclipse-wings", "Eclipse Wings", 7, 0xffad60ff, null)),
         new Extra("Crowns", new Item("arcanum-crown", "Arcanum Crown", 2, 0xffd3a0ff, null)),
@@ -47,6 +50,23 @@ final class WardrobeCatalog {
             }
         }
         return null;
+    }
+
+    static ClientAsset.Texture capeTexture(Item item) {
+        if (item == null) return null;
+        if ("cape-sung-jin-woo".equals(item.id())) {
+            int frame = (int) ((System.currentTimeMillis() / 55L) % SUNG_JIN_WOO_FRAMES.length);
+            return SUNG_JIN_WOO_FRAMES[frame];
+        }
+        return item.cape();
+    }
+
+    private static ClientAsset.Texture[] createAnimatedFrames(String prefix, int count) {
+        ClientAsset.Texture[] frames = new ClientAsset.Texture[count];
+        for (int i = 0; i < count; i++) {
+            frames[i] = new ClientAsset.ResourceTexture(Identifier.fromNamespaceAndPath("eclipe_menu", String.format(Locale.ROOT, "%s%02d", prefix, i)));
+        }
+        return frames;
     }
 
     static int color(String value, int fallback) {

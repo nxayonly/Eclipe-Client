@@ -19,7 +19,7 @@ public final class CosmeticsManager {
             var cape = WardrobeCatalog.active("Capes");
             if (cape != null) {
                 PlayerSkin original = state.skin;
-                state.skin = PlayerSkin.insecure(original.body(), cape.cape(), original.elytra(), original.model());
+                state.skin = PlayerSkin.insecure(original.body(), WardrobeCatalog.capeTexture(cape), original.elytra(), original.model());
                 state.showCape = true;
             }
         }
