@@ -7,7 +7,7 @@ import { PlayerSkin, type Animation } from '../components/PlayerSkin'
 import type { CosmeticConfig } from '../types'
 
 const wardrobe = {
-  Capes: { icon:Shirt, items:['Arcanum Cape','Lunar Eclipse Cape','Void Cape','Galaxy Cape','Crimson Eclipse Cape','Frost Cape','Solar Cape','Sung Jin-Woo Cape'], ids:['cape-arcanum','cape-lunar','cape-void','cape-galaxy','cape-crimson','cape-frost','cape-solar','cape-sung-jin-woo'] },
+  Capes: { icon:Shirt, items:['Arcanum Cape','Lunar Eclipse Cape','Void Cape','Galaxy Cape','Crimson Eclipse Cape','Frost Cape','Solar Cape','Sung Jin-Woo Cape','Arcane Pulse Cape','Ghost Cape'], ids:['cape-arcanum','cape-lunar','cape-void','cape-galaxy','cape-crimson','cape-frost','cape-solar','cape-sung-jin-woo','cape-arcane-pulse','cape-ghost'] },
   Hats: { icon:Layers3,items:['Lunar Halo','Shadow Horns','Wizard Hat','Cat Ears','Angel Halo'] },
   Crowns: { icon:Crown,items:['Void Crown','Eclipse Crown'] },
   Wings: { icon:Wind,items:['Arcanum Wings','Angel Wings','Shadow Wings','Dragon Wings','Galaxy Wings','Crystal Wings'] },

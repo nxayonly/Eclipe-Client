@@ -3,12 +3,17 @@ package com.eclipe.arcanum.menu;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import net.minecraft.core.ClientAsset;
 import net.minecraft.resources.Identifier;
 
 final class WardrobeCatalog {
     private static final String[] CAPES = {"arcanum", "lunar", "void", "galaxy", "crimson", "frost", "solar"};
-    private static final ClientAsset.Texture[] SUNG_JIN_WOO_FRAMES = createAnimatedFrames("capes/sung_jin_woo/frame_", 93);
+    private static final Map<String, ClientAsset.Texture[]> ANIMATED_CAPES = Map.of(
+        "cape-sung-jin-woo", createAnimatedFrames("capes/sung_jin_woo/frame_", 2, 93),
+        "cape-arcane-pulse", createAnimatedFrames("capes/arcane_pulse/frame_", 3, 60),
+        "cape-ghost", createAnimatedFrames("capes/ghost/frame_", 3, 106)
+    );
     private static final int[] COLORS = {0xffac67f4, 0xffdec5ff, 0xff6b4d92, 0xffba759c, 0xffb78cff, 0xff99d9ff, 0xfff2bb68};
     static final List<Slot> SLOTS = List.of(
         new Slot("Capes", "Arcanum Cape", "Lunar Eclipse Cape", "Void Cape", "Galaxy Cape", "Crimson Eclipse Cape", "Frost Cape", "Solar Cape"),
@@ -26,7 +31,11 @@ final class WardrobeCatalog {
         new Extra("Capes", new Item("cape-shadow-mantle", "Shadow Mantle", 7, 0xff654a96,
             new ClientAsset.ResourceTexture(Identifier.fromNamespaceAndPath("eclipe_menu", "capes/cape-shadow-mantle")))),
         new Extra("Capes", new Item("cape-sung-jin-woo", "Sung Jin-Woo Cape", 8, 0xff7c3aed,
-            SUNG_JIN_WOO_FRAMES[0])),
+            ANIMATED_CAPES.get("cape-sung-jin-woo")[0])),
+        new Extra("Capes", new Item("cape-arcane-pulse", "Arcane Pulse Cape", 9, 0xffa855f7,
+            ANIMATED_CAPES.get("cape-arcane-pulse")[0])),
+        new Extra("Capes", new Item("cape-ghost", "Ghost Cape", 10, 0xff93c5fd,
+            ANIMATED_CAPES.get("cape-ghost")[0])),
         new Extra("Wings", new Item("void-wings", "Void Wings", 6, 0xff583c7f, null)),
         new Extra("Wings", new Item("eclipse-wings", "Eclipse Wings", 7, 0xffad60ff, null)),
         new Extra("Crowns", new Item("arcanum-crown", "Arcanum Crown", 2, 0xffd3a0ff, null)),
@@ -57,17 +66,19 @@ final class WardrobeCatalog {
 
     static ClientAsset.Texture capeTexture(Item item) {
         if (item == null) return null;
-        if ("cape-sung-jin-woo".equals(item.id())) {
-            int frame = (int) ((System.currentTimeMillis() / 55L) % SUNG_JIN_WOO_FRAMES.length);
-            return SUNG_JIN_WOO_FRAMES[frame];
+        ClientAsset.Texture[] frames = ANIMATED_CAPES.get(item.id());
+        if (frames != null) {
+            int frame = (int) ((System.currentTimeMillis() / 55L) % frames.length);
+            return frames[frame];
         }
         return item.cape();
     }
 
-    private static ClientAsset.Texture[] createAnimatedFrames(String prefix, int count) {
+    private static ClientAsset.Texture[] createAnimatedFrames(String prefix, int digits, int count) {
         ClientAsset.Texture[] frames = new ClientAsset.Texture[count];
+        String fmt = "%s%0" + digits + "d";
         for (int i = 0; i < count; i++) {
-            frames[i] = new ClientAsset.ResourceTexture(Identifier.fromNamespaceAndPath("eclipe_menu", String.format(Locale.ROOT, "%s%02d", prefix, i)));
+            frames[i] = new ClientAsset.ResourceTexture(Identifier.fromNamespaceAndPath("eclipe_menu", String.format(Locale.ROOT, fmt, prefix, i)));
         }
         return frames;
     }
