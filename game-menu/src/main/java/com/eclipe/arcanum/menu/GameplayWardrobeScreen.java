@@ -129,6 +129,15 @@ final class GameplayWardrobeScreen extends GameplayScreen {
     }
 
     @Override
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+        if (minecraft.level == null) {
+            MenuArt.background(graphics, width, height, MenuPreferences.get().options.originalBackdrop);
+        } else {
+            super.renderBackground(graphics, mouseX, mouseY, delta);
+        }
+    }
+
+    @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         graphics.fill(0, 0, width, height, 0xa9121019);
         GameplayUi.frame(graphics, 7, gridTop, leftWidth - 1, height - gridTop - 11, GameplayUi.PANEL, GameplayUi.BORDER);

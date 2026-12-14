@@ -126,7 +126,7 @@ public final class TitleMenu {
         int topX = width - 12 - iconSize;
         widgets.add(topIcon("Eclipe Settings", 5, topX, topY, iconSize, this::openSettings));
         topX -= iconSize + iconGap;
-        widgets.add(topIcon("Cosmetics", 4, topX, topY, iconSize, () -> client.setScreen(new MenuScreens.Wardrobe(screen))));
+        widgets.add(topIcon("Cosmetics", 4, topX, topY, iconSize, () -> client.setScreen(new GameplayWardrobeScreen(screen))));
         if (essentialShortcut) {
             topX -= iconSize + iconGap;
             widgets.add(topIcon("Essential", 1, topX, topY, iconSize, () -> EssentialTitleCompat.open(screen)));
