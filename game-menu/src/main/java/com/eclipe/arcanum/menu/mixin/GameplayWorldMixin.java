@@ -2,6 +2,7 @@ package com.eclipe.arcanum.menu.mixin;
 
 import com.eclipe.arcanum.menu.ClientSettings;
 import com.eclipe.arcanum.menu.GameplayEffects;
+import com.eclipe.arcanum.menu.GameplayEffects.EntityOcclusion;
 import com.eclipe.arcanum.menu.GameplayEffects.GroundItem;
 import com.eclipe.arcanum.menu.Modules;
 import com.eclipe.arcanum.menu.Modules.Feature;
@@ -55,7 +56,7 @@ import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 
 @Mixin(LevelRenderer.class)
 abstract class GameplayWorldMixin {
-    @Unique private final Map<UUID, Occlusion> eclipe$occlusion = new HashMap<>();
+    @Unique private final Map<UUID, EntityOcclusion> eclipe$occlusion = new HashMap<>();
     @Unique private ClientLevel eclipe$lastLevel;
     @Unique private long eclipe$budgetTick;
     @Unique private int eclipe$budget;
@@ -93,15 +94,15 @@ abstract class GameplayWorldMixin {
         }
         Vec3 eye = new Vec3(x, y, z);
         Vec3 center = entity.getBoundingBox().getCenter();
-        Occlusion old = eclipe$occlusion.get(entity.getUUID());
-        if (old != null && tick - old.tick < 4 && old.camera.distanceToSqr(eye) < .09 && old.entity.distanceToSqr(center) < .09) return !old.hidden;
+        EntityOcclusion old = eclipe$occlusion.get(entity.getUUID());
+        if (old != null && tick - old.tick() < 4 && old.camera().distanceToSqr(eye) < .09 && old.entity().distanceToSqr(center) < .09) return !old.hidden();
         if (eclipe$budget <= 0) return true;
         eclipe$budget--;
         double half = Math.min(.75, entity.getBbHeight() * .32);
         double side = Math.min(.6, entity.getBbWidth() * .42);
         boolean hidden = eclipe$blocked(level, client.player, eye, center) && eclipe$blocked(level, client.player, eye, center.add(side, half, side))
             && eclipe$blocked(level, client.player, eye, center.add(-side, -half, -side));
-        eclipe$occlusion.put(entity.getUUID(), new Occlusion(eye, center, tick, hidden));
+        eclipe$occlusion.put(entity.getUUID(), new EntityOcclusion(eye, center, tick, hidden));
         return !hidden;
     }
 
@@ -110,8 +111,6 @@ abstract class GameplayWorldMixin {
         return hit.getType() == HitResult.Type.BLOCK && to.distanceToSqr(hit.getLocation()) > 1.5
             && level.getBlockState(hit.getBlockPos()).isSolidRender();
     }
-
-    private record Occlusion(Vec3 camera, Vec3 entity, long tick, boolean hidden) { }
 
     @Inject(method = "getLightColor(Lnet/minecraft/client/renderer/LevelRenderer$BrightnessGetter;Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;)I",
         at = @At("RETURN"), cancellable = true)

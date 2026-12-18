@@ -7,10 +7,20 @@ import type { Account, CosmeticConfig } from '../types'
 
 export const defaultSkin = '/default-skins/arcanum.png'
 export type Animation = 'Idle' | 'Walk' | 'Run' | 'Wave' | 'Still'
+type CameraSide = 'front' | 'back' | 'side'
 const animations = { Idle: IdleAnimation, Walk: WalkingAnimation, Run: RunningAnimation, Wave: WaveAnimation }
+
+function resetCamera(viewer: SkinViewer, side: CameraSide) {
+  viewer.resetCameraPose()
+  const position = viewer.camera.position
+  if (side === 'back') { position.x *= -1; position.z *= -1 }
+  if (side === 'side') { position.x = position.z; position.z = 0 }
+  viewer.controls.update()
+}
+
 export function PlayerSkin({ account, skin, model, cape, cosmetics, animation = 'Idle', layers = true, side = 'front', visibleParts, controls = true, spin = true }: {
   account?: Account; skin?: string; model?: 'default' | 'slim'; cape?: string; cosmetics?: CosmeticConfig; animation?: Animation;
-  layers?: boolean; side?: 'front' | 'back' | 'side'; controls?: boolean; spin?: boolean; visibleParts?: string[]
+  layers?: boolean; side?: CameraSide; controls?: boolean; spin?: boolean; visibleParts?: string[]
 }) {
   const wrap = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -91,10 +101,7 @@ export function PlayerSkin({ account, skin, model, cape, cosmetics, animation = 
     if (preview.animation) preview.animation.speed = (cosmetics?.speed ?? 1) * (settings?.animationIntensity ?? 1)
     preview.playerObject.skin.setOuterLayerVisible(layers)
     for (const part of ['head', 'body', 'leftArm', 'rightArm', 'leftLeg', 'rightLeg'] as const) preview.playerObject.skin[part].visible = !visibleParts || visibleParts.includes(part)
-    preview.resetCameraPose()
-    if (side === 'back') { preview.camera.position.x *= -1; preview.camera.position.z *= -1 }
-    if (side === 'side') { const z = preview.camera.position.z; preview.camera.position.z = 0; preview.camera.position.x = z }
-    preview.controls.update()
+    resetCamera(preview, side)
   }, [animation, rotate, layers, side, visibleParts, motion, cosmetics?.speed, settings?.animationIntensity, settings?.lowPerformance])
   useEffect(() => {
     const preview = viewer.current
@@ -183,7 +190,7 @@ export function PlayerSkin({ account, skin, model, cape, cosmetics, animation = 
     <canvas ref={canvas} aria-label="Interactive Minecraft skin preview" hidden={failed}/>
     {failed && <div className="player-unavailable"><UserRound size={36}/> 3D preview requires WebGL</div>}
     {controls && !failed && <div className="player-controls">
-      <button className="icon-btn" title="Reset camera" onClick={() => { setRotate(false); viewer.current?.resetCameraPose() }}><Crosshair size={15}/></button>
+      <button className="icon-btn" title="Reset camera" onClick={() => { setRotate(false); if (viewer.current) resetCamera(viewer.current, side) }}><Crosshair size={15}/></button>
       <button className={`icon-btn ${rotate ? 'selected' : ''}`} title={rotate ? 'Pause rotation' : 'Auto rotate'} onClick={() => setRotate(!rotate)}>{rotate ? <RotateCcw size={15}/> : <RotateCw size={15}/>}</button>
     </div>}
   </div>

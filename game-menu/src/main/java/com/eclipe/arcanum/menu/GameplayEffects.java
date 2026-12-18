@@ -12,6 +12,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 
 public final class GameplayEffects {
     private static int screenshotTicks;
@@ -115,6 +116,8 @@ public final class GameplayEffects {
         boolean eclipe$grounded();
         void eclipe$setGrounded(boolean grounded);
     }
+
+    public record EntityOcclusion(Vec3 camera, Vec3 entity, long tick, boolean hidden) { }
 
     private record LocalLight(double x, double y, double z, int strength, int radius) { }
 

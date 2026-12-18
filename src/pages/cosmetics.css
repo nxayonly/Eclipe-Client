@@ -1,0 +1,326 @@
+.wardrobe-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 29%);
+  align-items: start;
+  gap: 18px;
+}
+
+.wardrobe-collection,
+.wardrobe-studio {
+  display: grid;
+  gap: 13px;
+  border-color: var(--line);
+  box-shadow: 0 12px 32px #0002;
+}
+
+.wardrobe-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.wardrobe-filters .search {
+  min-width: min(100%, 180px);
+}
+
+.wardrobe-filters .chip {
+  min-height: 38px;
+}
+
+.wardrobe-categories {
+  gap: 6px;
+}
+
+.wardrobe-collection-heading {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.wardrobe-collection-heading span {
+  font-size: 12px;
+}
+
+.wardrobe-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(143px, calc((100% - 48px) / 5))), 1fr));
+  gap: 12px;
+}
+
+.wardrobe-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  transition: border-color .16s, background .16s, box-shadow .16s;
+}
+
+.wardrobe-card:hover,
+.wardrobe-card:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 62%, var(--line));
+}
+
+.wardrobe-card[data-equipped="true"] {
+  border-color: color-mix(in srgb, var(--primary) 65%, var(--line));
+}
+
+.wardrobe-card[data-previewing="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--primary) 11%, var(--surface));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+.wardrobe-card-preview {
+  display: grid;
+  align-content: start;
+  gap: 9px;
+  flex: 1;
+  width: 100%;
+  padding: 0;
+  color: var(--text);
+  text-align: left;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+}
+
+.wardrobe-card-preview strong {
+  padding-inline: 7px;
+  font-size: 13px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.wardrobe-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: clamp(124px, 15vh, 158px);
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--art-tint, var(--accent)) 25%, #171122);
+  border-radius: 7px;
+  background:
+    radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--art-tint, var(--primary)) 31%, transparent), transparent 73%),
+    linear-gradient(160deg, #201832, #13101e 80%);
+  color: var(--art-tint, var(--accent));
+}
+
+.wardrobe-art::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(#dec9ff45 1px, transparent 1px);
+  background-size: 12px 12px;
+  mask-image: radial-gradient(ellipse at center, transparent 24%, #000 90%);
+  opacity: .4;
+}
+
+.wardrobe-art > svg {
+  position: relative;
+}
+
+.wardrobe-cape {
+  position: relative;
+  display: block;
+  height: calc(100% - 32px);
+  aspect-ratio: 10 / 16;
+  overflow: hidden;
+  box-shadow: 5px 7px 15px #080511a6;
+  outline: 1px solid #ffffff20;
+  transition: transform .18s ease;
+}
+
+/* Show the main 10×16 artwork at (1, 1) in each 64×32 cape atlas, including HD-scaled textures. */
+.wardrobe-cape img {
+  position: absolute;
+  top: -6.25%;
+  left: -10%;
+  width: 640%;
+  max-width: none;
+  image-rendering: pixelated;
+}
+
+.wardrobe-card-preview:hover .wardrobe-cape,
+.wardrobe-card-preview:focus-visible .wardrobe-cape {
+  transform: translateY(-2px) scale(1.04);
+}
+
+.wardrobe .wardrobe-favorite {
+  position: absolute;
+  top: 11px;
+  right: 11px;
+  width: 28px;
+  height: 28px;
+  border-color: #d6bdff36;
+  background: #130c20b8;
+  color: #e0d0f1;
+}
+
+.wardrobe .wardrobe-favorite.selected {
+  border-color: #e0b9ff78;
+  background: #332047;
+  color: #e0b9ff;
+}
+
+.wardrobe-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 7px 5px 3px 7px;
+}
+
+.wardrobe-card-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.wardrobe-card-status svg {
+  color: var(--accent);
+  flex: none;
+}
+
+.wardrobe-status-dot {
+  width: 6px;
+  height: 6px;
+  margin-right: 2px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.wardrobe .wardrobe-equip {
+  min-height: 27px;
+  margin-left: auto;
+  padding: 4px 8px;
+  font-size: 11px;
+}
+
+.wardrobe-card[data-previewing="true"][data-equipped="false"] .wardrobe-equip {
+  background: var(--secondary);
+  border-color: var(--primary);
+  color: white;
+}
+
+.wardrobe-studio {
+  position: sticky;
+  top: 16px;
+  max-height: calc(100dvh - 74px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.wardrobe .wardrobe-stage {
+  height: clamp(218px, 34vh, 345px);
+  border-color: color-mix(in srgb, var(--primary) 48%, #2b2039);
+  background:
+    radial-gradient(ellipse at 50% 87%, #b17aff39, transparent 57%),
+    radial-gradient(ellipse at 50% 44%, #382254, #181327 72%, #120e1d);
+}
+
+.wardrobe-stage::before {
+  content: "";
+  position: absolute;
+  inset: auto 14% 7%;
+  height: 13%;
+  border: 1px solid #be94ff3b;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #a56cff24, #140c2580 72%);
+  box-shadow: 0 0 25px #ab6dff24;
+  pointer-events: none;
+}
+
+.wardrobe-view-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.wardrobe-view-caption {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.wardrobe-view-caption span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.wardrobe-view-caption strong {
+  font-size: 14px;
+}
+
+.wardrobe-view-controls {
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.wardrobe-view-controls button {
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 650;
+  text-transform: capitalize;
+}
+
+.wardrobe-view-controls button:hover,
+.wardrobe-view-controls button[aria-pressed="true"] {
+  border-color: var(--line);
+  background: color-mix(in srgb, var(--primary) 18%, var(--elevated));
+  color: var(--text);
+}
+
+.wardrobe-options input[type="range"] {
+  width: 100%;
+  min-width: 0;
+}
+
+.wardrobe-presets {
+  display: grid;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 1120px) {
+  .wardrobe-categories {
+    gap: 5px;
+  }
+
+  .wardrobe-categories .chip {
+    gap: 5px;
+    padding-inline: 7px;
+  }
+}
+
+@media (max-width: 930px) {
+  .wardrobe-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wardrobe-studio {
+    position: static;
+    max-height: none;
+  }
+}
