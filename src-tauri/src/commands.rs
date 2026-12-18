@@ -322,6 +322,53 @@ pub(crate) fn validate_image(bytes: &[u8], skin: bool) -> Result<(Vec<u8>, bool)
 fn image_data(bytes: &[u8]) -> String {
     format!("data:image/png;base64,{}", STANDARD.encode(bytes))
 }
+fn built_in_skin(id: &str) -> Option<Skin> {
+    let (name, model, png): (&str, &str, &[u8]) = match id {
+        "builtin-steve" => (
+            "Steve",
+            "default",
+            include_bytes!("../../public/default-skins/steve.png"),
+        ),
+        "builtin-alex" => (
+            "Alex",
+            "slim",
+            include_bytes!("../../public/default-skins/alex.png"),
+        ),
+        _ => return None,
+    };
+    Some(Skin {
+        id: id.into(),
+        name: name.into(),
+        model: model.into(),
+        image: image_data(png),
+        favorite: false,
+    })
+}
+
+#[cfg(test)]
+mod skin_tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn built_in_skins_apply_to_offline_accounts() -> Result<()> {
+        let directory = tempfile::tempdir()?;
+        let state = State::new(directory.path().into())?;
+        let mut account = auth::offline("SkinTester")?;
+
+        for (id, model) in [("builtin-alex", "slim"), ("builtin-steve", "default")] {
+            let skin = built_in_skin(id).expect("Missing built-in skin");
+            let png = decode_image(&skin.image)?;
+            validate_image(&png, true)?;
+            account = auth::change_skin(&state, &account, &skin, png).await?;
+            assert_eq!(account.model, model);
+            assert_eq!(account.skin, skin.image);
+        }
+
+        assert!(state.db.list::<Skin>("skin_library")?.is_empty());
+        Ok(())
+    }
+}
+
 async fn skin_bytes(state: &State, body: &Value) -> Result<Vec<u8>> {
     if let Some(value) = body["image"].as_str() {
         return decode_image(value);
@@ -877,10 +924,18 @@ async fn dispatch(
             tell(row)
         }
         "editSkin" | "deleteSkin" | "exportSkin" | "applySkin" => {
-            let mut skin = state
-                .db
-                .get::<Skin>("skin_library", id)?
-                .ok_or_else(|| anyhow!("Select a library skin"))?;
+            let preset = if matches!(action, "applySkin" | "exportSkin") {
+                built_in_skin(id)
+            } else {
+                None
+            };
+            let mut skin = match preset {
+                Some(skin) => skin,
+                None => state
+                    .db
+                    .get::<Skin>("skin_library", id)?
+                    .ok_or_else(|| anyhow!("Select a library skin"))?,
+            };
             match action {
                 "editSkin" => {
                     if let Some(value) = body["name"].as_str() {

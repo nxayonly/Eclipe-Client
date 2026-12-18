@@ -1,4 +1,4 @@
-"""Render Eclipe's pixel wardrobe previews and shadow mantle texture."""
+"""Render Eclipe's pixel wardrobe previews."""
 
 from pathlib import Path
 
@@ -36,15 +36,3 @@ for index, vertices in enumerate(silhouettes):
 
 (textures / 'gui').mkdir(parents=True, exist_ok=True)
 sprites.save(textures / 'gui/wardrobe-icons.png')
-cape = Image.new('RGBA', (64, 32))
-brush = ImageDraw.Draw(cape)
-for x in (1, 12):
-    for y in range(1, 17):
-        brush.line((x, y, x + 9, y), fill=(29 + y * 2, 16 + y, 48 + y * 3, 255))
-    brush.rectangle((x, 1, x + 9, 16), outline='#9166ca')
-    brush.polygon([(x + 5, 4), (x + 8, 8), (x + 5, 12), (x + 2, 8)], outline='#cc9aff', fill='#5e388a')
-brush.rectangle((0, 1, 0, 16), fill='#613b8a')
-brush.rectangle((11, 1, 11, 16), fill='#613b8a')
-brush.rectangle((1, 0, 20, 0), fill='#8f68bf')
-(textures / 'capes').mkdir(parents=True, exist_ok=True)
-cape.save(textures / 'capes/cape-shadow-mantle.png')

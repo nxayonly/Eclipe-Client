@@ -53,6 +53,9 @@ final class PlayerPreview extends AbstractWidget {
     private float zoom = 1f;
     private final GameplayUi.Fade smoothZoom = new GameplayUi.Fade(1);
     private boolean spinning;
+    private boolean lookAtMouse = true;
+    private ParticleCosmetic particlePreview;
+    private ParticleSettings settingsPreview;
 
     PlayerPreview(int x, int y, int width, int height, float initialYaw) {
         super(x, y, width, Math.max(20, height), Component.literal("Rotate player preview"));
@@ -81,24 +84,24 @@ final class PlayerPreview extends AbstractWidget {
         if (spinning) targetYaw = Mth.wrapDegrees(targetYaw + Math.min(50, now - previousFrame) * .045f);
         previousFrame = now;
         yaw += Mth.wrapDegrees(targetYaw - yaw) * smooth;
-        float targetLookX = preferences.options.mouseLook ? Mth.clamp((center - mouseX) * .19f, -37, 37) : 0;
-        float targetLookY = preferences.options.mouseLook ? Mth.clamp((mouseY - middle + scale / 2) * .20f, -25, 29) : 0;
+        boolean trackMouse = lookAtMouse && preferences.options.mouseLook;
+        float targetLookX = trackMouse ? Mth.clamp((center - mouseX) * .19f, -37, 37) : 0;
+        float targetLookY = trackMouse ? Mth.clamp((mouseY - middle + scale / 2) * .20f, -25, 29) : 0;
         lookYaw = Mth.lerp(smooth, lookYaw, targetLookX);
         lookPitch = Mth.lerp(smooth, lookPitch, targetLookY);
 
         MenuArt.rim(graphics, center - scale, middle - scale, scale * 2, scale * 2, .28f);
         MenuArt.rim(graphics, center - scale, middle + scale * 6 / 10, scale * 2, Math.max(8, scale / 2), .43f);
-        if (motion && preferences.options.particles) {
-            var particles = WardrobeCatalog.active("Particles");
-            var aura = WardrobeCatalog.active("Auras");
-            int count = particles == null ? 8 : preferences.profile.lowPerformance ? 9 : 18;
-            int color = WardrobeCatalog.color(preferences.profile.particleColor, particles == null ? 0xffdb9cff : particles.color());
-            MenuArt.particles(graphics, center - scale, getY(), scale * 2, modelHeight, time, count, color);
-            if (aura != null) {
-                int auraColor = aura.index() == 0 ? 0xffff895b : aura.index() == 1 ? 0xffb9e7ff : aura.color();
-                MenuArt.particles(graphics, center - scale * 3 / 4, middle, scale * 3 / 2, modelHeight / 2,
-                    time * 1.5f + 2f, 9, auraColor);
-            }
+        ParticleCosmetic effect = particlePreview == null ? ParticleCosmeticManager.equipped() : particlePreview;
+        ParticleSettings settings = effect == null ? null : settingsPreview == null ? preferences.particleSettings(effect) : settingsPreview;
+        ParticleEmitter.Frame frame = effect == null ? null : ParticleEmitter.sample(effect, settings, time,
+            preferences.profile.lowPerformance ? 16 : 40, null);
+        int feet = middle + Math.round(scale * .88f);
+        if (frame != null) {
+            graphics.enableScissor(getX(), getY(), getX() + getWidth(), getY() + modelHeight);
+            ParticlePreviewRenderer.draw(graphics, frame, center, feet, scale, settings.glow, ParticlePreviewRenderer.Layer.BEHIND);
+        } else if (motion && preferences.options.particles) {
+            MenuArt.particles(graphics, center - scale, getY(), scale * 2, modelHeight, time, 8, 0xffdb9cff);
         }
 
         state.skin = textures.equippedSkin();
@@ -113,6 +116,11 @@ final class PlayerPreview extends AbstractWidget {
         translation.y = .90f + Mth.sin(time * 1.9f) * .012f;
         graphics.submitEntityRenderState(state, Math.max(1, scale), translation, rotation, null,
             getX(), getY(), getX() + getWidth(), getY() + modelHeight);
+        if (frame != null) {
+            graphics.nextStratum();
+            ParticlePreviewRenderer.draw(graphics, frame, center, feet, scale, settings.glow, ParticlePreviewRenderer.Layer.FRONT);
+            graphics.disableScissor();
+        }
 
         String username = client.getUser().getName();
         int half = Math.min(getWidth() / 2, client.font.width(username) / 2 + 12);
@@ -129,6 +137,11 @@ final class PlayerPreview extends AbstractWidget {
     }
 
     void face(float angle) { spinning = false; targetYaw = angle; }
+    void lookAtMouse(boolean enabled) { lookAtMouse = enabled; }
+    void previewParticle(ParticleCosmetic cosmetic, ParticleSettings config) {
+        particlePreview = cosmetic;
+        settingsPreview = config;
+    }
     void spin() { spinning = !spinning; }
     boolean spinning() { return spinning; }
     void zoom(float step) { zoom = Math.clamp(zoom + step, .60f, 1.70f); }

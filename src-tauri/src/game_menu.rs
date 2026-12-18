@@ -123,7 +123,7 @@ mod tests {
 
         let mut account = auth::offline("ArcanumTester")?;
         account.model = "slim".into();
-        let skin = include_bytes!("../../public/default-skins/lunar.png");
+        let skin = include_bytes!("../../public/default-skins/alex.png");
         account.skin = format!("data:image/png;base64,{}", STANDARD.encode(skin));
         let session = GameSession {
             account,

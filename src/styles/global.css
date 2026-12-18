@@ -266,12 +266,13 @@ label:not(.search):not(.check):not(.setting-toggle){display:grid;gap:5px;color:v
 .studio-stage{display:grid;gap:11px}
 .stage{height:320px;position:relative;background:radial-gradient(ellipse at center,#321c50,#151222 66%,#100c19);border-radius:10px;border:1px solid #432956;overflow:hidden}
 .studio-actions{border-top:1px solid var(--line);padding-top:10px}
-.skin-library{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.skin-library{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .skin-tile{display:grid;justify-items:center;gap:5px;text-align:center;padding:9px 5px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text);min-width:0}
+.skin-tile[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
 .skin-tile strong{font-size:12px;max-width:100%;overflow-wrap:anywhere}
 .skin-tile strong svg{display:inline;color:var(--accent);margin-left:3px}
 .skin-tile small{color:var(--dim);font-size:10px}
-.skin-preview{width:43px;height:43px;border:1px solid var(--line);border-radius:6px;background-size:800% 800%;background-position:14.2857% 14.2857%;image-rendering:pixelated}
+.skin-preview{width:54px;height:54px;border:1px solid var(--line);border-radius:6px;background-size:800% 800%;background-position:14.2857% 14.2857%;image-rendering:pixelated}
 .editor-grid{grid-template-columns:minmax(0,1.23fr) minmax(0,1fr)}
 .editor-paint{max-width:100%;overflow:auto;background:#0a0912;border:1px solid var(--line);border-radius:8px;padding:10px;max-height:510px}
 .canvas-frame{position:relative;background:repeating-conic-gradient(#302c3e 0% 25%,#1d1a27 0% 50%) center / 18px 18px;border:1px solid #7d6a95}

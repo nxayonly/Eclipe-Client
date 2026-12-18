@@ -21,6 +21,15 @@ final class MenuPreferences {
     private final Path path = FabricLoader.getInstance().getConfigDir().resolve("eclipe-arcanum-menu.json");
     final Profile profile = readProfile();
     final Options options = read(path, Options.class, new Options());
+    private final Map<String, ParticleSettings> particleDefaults = new HashMap<>();
+
+    private MenuPreferences() {
+        if (options.particleSettings == null) options.particleSettings = new HashMap<>();
+        for (var cosmetic : ParticleRegistry.all()) {
+            particleDefaults.put(cosmetic.equipmentId(), ParticleSettings.defaults(cosmetic));
+            options.particleSettings.computeIfPresent(cosmetic.equipmentId(), (id, settings) -> settings.copy(cosmetic));
+        }
+    }
 
     static MenuPreferences get() {
         return INSTANCE;
@@ -50,6 +59,19 @@ final class MenuPreferences {
         }
         if (save()) return true;
         options.equipped = previous;
+        return false;
+    }
+
+    ParticleSettings particleSettings(ParticleCosmetic cosmetic) {
+        return options.particleSettings.getOrDefault(cosmetic.equipmentId(), particleDefaults.get(cosmetic.equipmentId()));
+    }
+
+    boolean saveParticleSettings(ParticleCosmetic cosmetic, ParticleSettings config) {
+        String key = cosmetic.equipmentId();
+        var previous = options.particleSettings.put(key, config.copy(cosmetic));
+        if (save()) return true;
+        if (previous == null) options.particleSettings.remove(key);
+        else options.particleSettings.put(key, previous);
         return false;
     }
 
@@ -123,6 +145,7 @@ final class MenuPreferences {
         boolean originalBackdrop;
         String cosmeticsUrl;
         Map<String, String> equipped;
+        Map<String, ParticleSettings> particleSettings = new HashMap<>();
     }
 
     static final class Profile {

@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { Box, Check, ChevronDown, CircleAlert, Info, LoaderCircle, Search, X } from 'lucide-react'
 import { useLauncher } from '../stores/launcher'
 import { bytes, duration, currentJob } from '../services/launcher'
+import { defaultSkins } from '../services/skins'
 import type { Account, Instance, Job } from '../types'
 
 export function PageHeading({ title, subtitle, icon, actions }: { title: string; subtitle?: string; icon?: ReactNode; actions?: ReactNode }) {
@@ -22,7 +23,8 @@ export function Confirm({ title, text, confirm = 'Confirm', onClose, onConfirm }
   return <Modal title={title} onClose={onClose}><p className="muted">{text}</p><div className="modal-actions"><button className="btn" onClick={onClose} autoFocus>Cancel</button><button className="btn danger" onClick={() => { onConfirm(); onClose() }}>{confirm}</button></div></Modal>
 }
 export function Avatar({ account, className = '' }: { account?: Account; className?: string }) {
-  return <span aria-hidden="true" className={`avatar ${className}`} style={{ backgroundImage: `url("${account?.skin || '/default-skins/arcanum.png'}")` }} />
+  const fallback = account?.model === 'slim' ? defaultSkins[1].image : defaultSkins[0].image
+  return <span aria-hidden="true" className={`avatar ${className}`} style={{ backgroundImage: `url("${account?.skin || fallback}")` }} />
 }
 export function InstanceIcon({ entry, size = 42 }: { entry?: Instance; size?: number }) {
   return <span className="instance-icon" style={{ width: size, height: size, '--icon-color': entry?.color || 'var(--primary)' } as React.CSSProperties}>{entry?.icon ? <img src={entry.icon} alt=""/> : <Box size={Math.floor(size * .52)} strokeWidth={1.7}/>}</span>

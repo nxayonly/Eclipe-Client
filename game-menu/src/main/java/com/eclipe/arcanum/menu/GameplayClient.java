@@ -125,6 +125,7 @@ public final class GameplayClient implements ClientModInitializer {
     }
 
     public static void tick(Minecraft client) {
+        ParticleCosmeticManager.tick(client);
         mouseDx *= .84;
         mouseDy *= .84;
         if (world != client.level) {

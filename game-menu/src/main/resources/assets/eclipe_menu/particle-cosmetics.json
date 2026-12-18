@@ -1,0 +1,20 @@
+[
+  {"id":"fire","name":"Fire","rarity":1,"glyph":0,"color":"#ff6728","accent":"#ffd06b","mode":"Ground Ring"},
+  {"id":"ice","name":"Ice","rarity":1,"glyph":1,"color":"#81eaff","accent":"#e3fcff","mode":"Falling Particles"},
+  {"id":"heart","name":"Heart","rarity":0,"glyph":2,"color":"#ff65ab","accent":"#ffc3e1","mode":"Floating"},
+  {"id":"warden","name":"Warden","rarity":3,"glyph":3,"color":"#30c4b9","accent":"#78fbff","mode":"Pulse"},
+  {"id":"potion","name":"Potion","rarity":1,"glyph":4,"color":"#82f273","accent":"#ee92f9","mode":"Rising Particles"},
+  {"id":"dragon","name":"Dragon","rarity":4,"glyph":5,"color":"#ba68ff","accent":"#f3a5ff","mode":"Orbit"},
+  {"id":"void","name":"Void","rarity":3,"glyph":6,"color":"#7940c8","accent":"#ca81ff","mode":"Spiral"},
+  {"id":"lightning","name":"Lightning","rarity":3,"glyph":7,"color":"#e6c7ff","accent":"#85caff","mode":"Pulse"},
+  {"id":"galaxy","name":"Galaxy","rarity":4,"glyph":8,"color":"#8987ff","accent":"#fda7ff","mode":"Double Spiral"},
+  {"id":"soul","name":"Soul","rarity":2,"glyph":9,"color":"#53f5f0","accent":"#b1ffff","mode":"Rising Particles"},
+  {"id":"blood","name":"Blood","rarity":2,"glyph":10,"color":"#f13557","accent":"#ff8e8e","mode":"Falling Particles"},
+  {"id":"ender","name":"Ender","rarity":2,"glyph":11,"color":"#c354fe","accent":"#fcb4ff","mode":"Body Aura"},
+  {"id":"aura","name":"Aura","rarity":2,"glyph":12,"color":"#e0a4ff","accent":"#f7d8ff","mode":"Orbit"},
+  {"id":"petal","name":"Petal","rarity":1,"glyph":13,"color":"#ff94c1","accent":"#ffe0ec","mode":"Floating"},
+  {"id":"leaf","name":"Leaf","rarity":0,"glyph":14,"color":"#73d879","accent":"#dbf090","mode":"Movement Trail"},
+  {"id":"crown","name":"Crown","rarity":3,"glyph":15,"color":"#ffc95c","accent":"#fff1b9","mode":"Orbit"},
+  {"id":"rune","name":"Rune","rarity":3,"glyph":16,"color":"#cc98ff","accent":"#ffe1ff","mode":"Ground Ring"},
+  {"id":"rgb","name":"RGB","rarity":4,"glyph":17,"color":"#c084fc","accent":"#ffffff","mode":"Double Spiral"}
+]

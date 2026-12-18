@@ -1,6 +1,7 @@
-import { Award, Check, Crown, Gem, Layers3, Plus, Shirt, Shuffle, Sparkles, Star, Trash2, WandSparkles, Wind } from 'lucide-react'
+import { Award, Check, Crown, Gem, Layers3, Plus, Shirt, Shuffle, Sparkles, Star, Trash2, Wind } from 'lucide-react'
 import { useState, type CSSProperties } from 'react'
 import { api } from '../services/launcher'
+import { capes } from '../services/capes'
 import { activeAccount, perform, useLauncher } from '../stores/launcher'
 import { Empty, Modal, PageHeading, SearchBox, Select } from '../components/ui'
 import { PlayerSkin, type Animation } from '../components/PlayerSkin'
@@ -9,30 +10,15 @@ import './cosmetics.css'
 
 type CosmeticItem = { id: string; name: string; tint?: string }
 
-const capes: CosmeticItem[] = [
-  { id: 'cape-arcanum', name: 'Arcanum Cape', tint: '#9161ff' },
-  { id: 'cape-lunar', name: 'Lunar Eclipse Cape', tint: '#76baff' },
-  { id: 'cape-void', name: 'Void Cape', tint: '#8974af' },
-  { id: 'cape-galaxy', name: 'Galaxy Cape', tint: '#b170ff' },
-  { id: 'cape-crimson', name: 'Crimson Eclipse Cape', tint: '#ff6476' },
-  { id: 'cape-frost', name: 'Frost Cape', tint: '#8deaff' },
-  { id: 'cape-solar', name: 'Solar Cape', tint: '#ffbc64' },
-  { id: 'cape-sung-jin-woo', name: 'Sung Jin-Woo Cape', tint: '#8bace9' },
-  { id: 'cape-arcane-pulse', name: 'Arcane Pulse Cape', tint: '#d7ad7e' },
-  { id: 'cape-ghost', name: 'Ghost Cape', tint: '#a9b9d6' },
-]
-
 const namedItems = (...names: string[]) => names.map(name => ({ name, id: name.toLowerCase().replaceAll(' ', '-') }))
 const wardrobe = {
   Capes: { icon: Shirt, items: capes },
   Hats: { icon: Layers3, items: namedItems('Lunar Halo', 'Shadow Horns', 'Wizard Hat', 'Cat Ears', 'Angel Halo', 'Top Hat', 'Black Hat') },
   Crowns: { icon: Crown, items: namedItems('Void Crown', 'Eclipse Crown') },
-  Wings: { icon: Wind, items: namedItems('Arcanum Wings', 'Angel Wings', 'Shadow Wings', 'Dragon Wings', 'Galaxy Wings', 'Crystal Wings') },
-  Accessories: { icon: Gem, items: namedItems('Floating Crystal', 'Shoulder Companion', 'Magical Orb', 'Eclipse Mask') },
-  'Back Accessories': { icon: Layers3, items: namedItems('Arcane Sword', 'Lunar Backpack') },
-  Particles: { icon: Sparkles, items: namedItems('Purple Magic', 'Galaxy Stars', 'Lunar Sparks', 'Void Energy', 'Crystal Dust', 'Rainbow Particles') },
-  Auras: { icon: WandSparkles, items: namedItems('Fire Aura', 'Snow Aura') },
-  Badges: { icon: Award, items: ['Eclipe Member', 'Lunar Knight', 'Void Master'].map(name => ({ name, id: name })) },
+  Wings: { icon: Wind, items: [] as CosmeticItem[], empty: 'Coming Soon' },
+  Accessories: { icon: Gem, items: [] as CosmeticItem[], empty: 'Coming Soon' },
+  Particles: { icon: Sparkles, items: [] as CosmeticItem[], empty: 'Open Cosmetics in the Client Hub to browse animated particles' },
+  Badges: { icon: Award, items: [] as CosmeticItem[], empty: 'Coming Soon' },
 }
 type Category = keyof typeof wardrobe
 const categories = Object.keys(wardrobe) as Category[]
@@ -85,7 +71,10 @@ export default function Cosmetics() {
   const proposed = preview ? { ...value, equipped: { ...equipped, [preview.group]: preview.item.id } } : value
   const equippedCape = capes.find(item => item.id === equipped.Capes)
   const search = query.trim().toLowerCase()
-  const items = wardrobe[category].items.filter(item => item.name.toLowerCase().includes(search) && (!favorites || value.favorites?.includes(item.id)))
+  const group = wardrobe[category]
+  const empty = 'empty' in group ? group.empty : undefined
+  const EmptyIcon = group.icon
+  const items = group.items.filter(item => item.name.toLowerCase().includes(search) && (!favorites || value.favorites?.includes(item.id)))
 
   function equip(id: string) {
     const next = { ...equipped }
@@ -103,16 +92,17 @@ export default function Cosmetics() {
   }
 
   function previewItem(item: CosmeticItem) {
-    setView(category === 'Capes' || category === 'Wings' || category === 'Back Accessories' ? 'back' : 'front')
+    setView(category === 'Capes' ? 'back' : 'front')
     setPreview({ group: category, item })
   }
 
   function randomize() {
-    const groups: Category[] = ['Capes', 'Crowns', 'Wings', 'Accessories', 'Particles']
-    const selected = Object.fromEntries(groups.map(group => {
-      const list = wardrobe[group].items
-      return [group, list[Math.floor(Math.random() * list.length)].id]
-    }))
+    const selected = { ...equipped }
+    for (const slot of ['Capes', 'Crowns'] as const) {
+      const list = wardrobe[slot].items
+      selected[slot] = list[Math.floor(Math.random() * list.length)].id
+    }
+    delete selected.Hats
     setPreview(undefined)
     save({ ...value, equipped: selected })
   }
@@ -137,7 +127,7 @@ export default function Cosmetics() {
         </div>
         <div className="section-head wardrobe-collection-heading">
           <h2 id="wardrobe-category">{category}</h2>
-          <span className="muted" aria-live="polite">{items.length} {items.length === 1 ? 'item' : 'items'}</span>
+          {!empty && <span className="muted" aria-live="polite">{items.length} {items.length === 1 ? 'item' : 'items'}</span>}
         </div>
         {items.length > 0
           ? <div className="wardrobe-cards">
@@ -146,7 +136,7 @@ export default function Cosmetics() {
               favorite={value.favorites?.includes(item.id) ?? false} onPreview={() => previewItem(item)}
               onFavorite={() => toggleFavorite(item.id)} onEquip={() => equip(item.id)}/>)}
           </div>
-          : <Empty title="No matching cosmetics" icon={favorites ? <Star/> : <Shirt/>}/>}
+          : <Empty title={empty ?? 'No matching cosmetics'} icon={empty ? <EmptyIcon/> : favorites ? <Star/> : <Shirt/>}/>}
       </section>
       <section className="panel wardrobe-studio" aria-labelledby="wardrobe-preview">
         <div className="section-head">
@@ -167,7 +157,6 @@ export default function Cosmetics() {
         </div>
         <div className="form-grid wardrobe-options">
           <label>Cosmetic color<input type="color" value={value.color || '#c084fc'} onChange={e => save({ ...value, color: e.target.value })}/></label>
-          <label>Particle color<input type="color" value={value.particleColor || '#bf90ff'} onChange={e => save({ ...value, particleColor: e.target.value })}/></label>
           <label>Animation<Select value={animation} onChange={e => setAnimation(e.target.value as Animation)}>{animations.map(option => <option key={option}>{option}</option>)}</Select></label>
           <label>Animation speed<input type="range" value={value.speed ?? 1} min={.2} max={2} step={.1} onChange={e => save({ ...value, speed: +e.target.value })}/></label>
         </div>

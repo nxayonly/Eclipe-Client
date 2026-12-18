@@ -6,6 +6,7 @@ import com.eclipe.arcanum.menu.GameplayEffects.EntityOcclusion;
 import com.eclipe.arcanum.menu.GameplayEffects.GroundItem;
 import com.eclipe.arcanum.menu.Modules;
 import com.eclipe.arcanum.menu.Modules.Feature;
+import com.eclipe.arcanum.menu.ParticleCosmeticManager;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import java.util.HashMap;
@@ -28,6 +29,7 @@ import net.minecraft.client.renderer.entity.state.ItemEntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.fog.FogRenderer;
 import net.minecraft.client.renderer.state.CameraRenderState;
+import net.minecraft.client.renderer.state.LevelRenderState;
 import net.minecraft.client.renderer.state.SkyRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
@@ -60,6 +62,11 @@ abstract class GameplayWorldMixin {
     @Unique private ClientLevel eclipe$lastLevel;
     @Unique private long eclipe$budgetTick;
     @Unique private int eclipe$budget;
+
+    @Inject(method = "submitEntities", at = @At("TAIL"))
+    private void eclipe$cosmeticParticles(PoseStack pose, LevelRenderState state, SubmitNodeCollector collector, CallbackInfo callback) {
+        ParticleCosmeticManager.submit(pose, collector, state.cameraRenderState);
+    }
 
     @ModifyVariable(method = "renderHitOutline", at = @At("HEAD"), argsOnly = true, ordinal = 0)
     private int eclipe$blockOutline(int vanilla) {

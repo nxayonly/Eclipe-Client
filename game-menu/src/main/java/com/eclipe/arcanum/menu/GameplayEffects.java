@@ -6,7 +6,6 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -50,16 +49,6 @@ public final class GameplayEffects {
                 LocalLight previous = light;
                 light = next;
                 markLightSections(client, previous, next);
-            }
-            if (!client.options.getCameraType().isFirstPerson()) {
-                boolean particles = WardrobeCatalog.active("Particles") != null;
-                boolean aura = WardrobeCatalog.active("Auras") != null;
-                if (particles || aura) {
-                    var item = WardrobeCatalog.active(aura ? "Auras" : "Particles");
-                    double phase = player.tickCount * .19;
-                    level.addParticle(new DustParticleOptions(CosmeticsManager.color(item), .70f), player.getX() + Math.cos(phase) * .65,
-                        player.getY() + (aura ? .30 : 1.08), player.getZ() + Math.sin(phase) * .65, 0, .025, 0);
-                }
             }
         }
         if (player.tickCount % 40 == 0 && Modules.enabled(Feature.ARMOR) && ClientSettings.flag(Feature.ARMOR, "warning")
