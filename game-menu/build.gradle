@@ -3,6 +3,10 @@ plugins {
 }
 
 import groovy.json.JsonSlurper
+import java.awt.AlphaComposite
+import java.awt.RenderingHints
+import java.awt.image.BufferedImage
+import javax.imageio.ImageIO
 
 def launcherConfig = rootProject.file('../src-tauri/tauri.conf.json')
 version = providers.gradleProperty('clientVersion').getOrElse(new JsonSlurper().parse(launcherConfig).version)
@@ -34,6 +38,43 @@ processResources {
         expand(version: project.version)
     }
     from('../public/cosmetic-assets') { into 'assets/eclipe_menu/textures/capes' }
+    doLast {
+        File capes = new File(destinationDir, 'assets/eclipe_menu/textures/capes')
+        BufferedImage reference = ImageIO.read(new File(capes, 'sung_jin_woo/frame_00.png'))
+        int scale = reference.width.intdiv(64)
+        // The Elytra uses the 24-by-22 region at (22, 0) of the 64-by-32 cape atlas.
+        BufferedImage wingMask = reference.getSubimage(22 * scale, 0, 24 * scale, 22 * scale)
+        for (String animation : ['arcane_pulse', 'ghost']) {
+            fileTree(new File(capes, animation)).matching { include 'frame_*.png' }.each {
+                shapeElytra(it, wingMask, true)
+            }
+        }
+        fileTree(capes).matching { include 'cape-*.png' }.each {
+            shapeElytra(it, wingMask, false)
+        }
+    }
+}
+
+void shapeElytra(File file, BufferedImage wingMask, boolean hasWingArt) {
+    BufferedImage source = ImageIO.read(file)
+    int scale = source.width.intdiv(64)
+    BufferedImage atlas = new BufferedImage(source.width, source.height, BufferedImage.TYPE_INT_ARGB)
+    def graphics = atlas.createGraphics()
+    try {
+        graphics.composite = AlphaComposite.Src
+        graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR)
+        graphics.drawImage(source, 0, 0, null)
+        if (!hasWingArt) {
+            // Standard capes have no wing artwork. Reuse the main cape panel for the wing and its edges.
+            graphics.drawImage(source, 22 * scale, 0, 46 * scale, 22 * scale, scale, scale, 11 * scale, 17 * scale, null)
+            graphics.drawImage(source, 36 * scale, 2 * scale, 46 * scale, 22 * scale, scale, scale, 11 * scale, 17 * scale, null)
+        }
+        graphics.composite = AlphaComposite.DstIn
+        graphics.drawImage(wingMask, 22 * scale, 0, 24 * scale, 22 * scale, null)
+    } finally {
+        graphics.dispose()
+    }
+    ImageIO.write(atlas, 'png', file)
 }
 
 jar {
