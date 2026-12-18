@@ -8,7 +8,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.player.PlayerSkin;
 
 public final class CosmeticsManager {
-    public record RemoteProfile(Map<String, WardrobeCatalog.Item> equipped, String color) { }
+    public record RemoteProfile(Map<String, WardrobeCatalog.Item> equipped, String color, boolean chroma,
+                                ParticleSettings particle) { }
 
     public interface LocalState {
         void eclipe$setLocalCosmetics(boolean value);
@@ -61,12 +62,13 @@ public final class CosmeticsManager {
     }
 
     static int color(AvatarRenderState state, WardrobeCatalog.Item item) {
-        if (ClientSettings.global().chroma) return GameplayUi.chroma(item.index() * .07f);
         if (!(state instanceof PlayerPreview.RenderState) && !((LocalState) state).eclipe$hasLocalCosmetics()) {
             RemoteProfile remote = ((LocalState) state).eclipe$remoteCosmetics();
-            if (remote != null) return WardrobeCatalog.color(remote.color(), item.color());
+            if (remote != null) {
+                return remote.chroma() ? GameplayUi.chroma(item.index() * .07f) : WardrobeCatalog.color(remote.color(), item.color());
+            }
         }
-        return WardrobeCatalog.color(MenuPreferences.get().profile.color, item.color());
+        return color(item);
     }
 
     static int color(WardrobeCatalog.Item item) {

@@ -2,6 +2,10 @@ package com.eclipe.arcanum.menu;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.Arrays;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -13,10 +17,11 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 public final class ParticleCosmeticManager {
-    private static final Vec3[] HISTORY = new Vec3[18];
+    private static final TrailHistory LOCAL_TRAIL = new TrailHistory();
+    private static final Map<Player, TrailHistory> REMOTE_TRAILS = new HashMap<>();
+    private static List<? extends Player> nearby = List.of();
     private static ClientLevel world;
     private static Player owner;
-    private static int head;
     private static long lastFrameNanos;
     private static double animationSeconds;
     private static boolean animationPaused = true;
@@ -28,19 +33,27 @@ public final class ParticleCosmeticManager {
         if (world != client.level) {
             animationSeconds = 0;
             animationPaused = true;
+            REMOTE_TRAILS.clear();
         }
         if (world != client.level || owner != player) {
-            Arrays.fill(HISTORY, null);
+            LOCAL_TRAIL.clear();
             world = client.level;
             owner = player;
-            head = 0;
         }
-        if (player == null || world == null) return;
-        var current = player.position();
-        if (HISTORY[head] != null && HISTORY[head].distanceToSqr(current) > 16) Arrays.fill(HISTORY, null);
-        head = (head + 1) % HISTORY.length;
-        HISTORY[head] = current;
+        if (player == null || world == null) {
+            nearby = List.of();
+            REMOTE_TRAILS.clear();
+            return;
+        }
+        LOCAL_TRAIL.record(player.position());
+        nearby = world.players().stream().filter(other -> other != player && !other.isInvisible()
+            && other.distanceToSqr(player) <= 24 * 24)
+            .sorted(Comparator.comparingDouble(other -> other.distanceToSqr(player))).limit(32).toList();
+        REMOTE_TRAILS.keySet().retainAll(nearby);
+        for (Player other : nearby) REMOTE_TRAILS.computeIfAbsent(other, ignored -> new TrailHistory()).record(other.position());
     }
+
+    static List<? extends Player> nearbyPlayers() { return nearby; }
 
     public static void submit(PoseStack pose, SubmitNodeCollector collector, LevelRenderState state) {
         Minecraft client = Minecraft.getInstance();
@@ -71,9 +84,14 @@ public final class ParticleCosmeticManager {
             var item = remote.equipped().get("Particles");
             ParticleCosmetic cosmetic = item == null ? null : ParticleRegistry.find(item.id());
             if (cosmetic == null) continue;
-            var config = ParticleSettings.defaults(cosmetic);
-            var frame = ParticleEmitter.sample(cosmetic, config, time + other.getId() * .37, 24, null);
-            ParticleRenderer.submit(pose, collector, renderedPosition(client, avatar).subtract(camera.pos), camera.orientation, frame, config.glow, false);
+            var config = remote.particle();
+            if (config == null) continue;
+            var position = renderedPosition(client, avatar);
+            var trail = REMOTE_TRAILS.get(other);
+            var remoteTick = client.getDeltaTracker().getGameTimeDeltaPartialTick(!client.level.tickRateManager().isEntityFrozen(other));
+            var frame = ParticleEmitter.sample(cosmetic, config, time + other.getId() * .37, lowSpec ? 24 : 64,
+                age -> trail == null ? Vec3.ZERO : trail.offset(age, position, remoteTick));
+            ParticleRenderer.submit(pose, collector, position.subtract(camera.pos), camera.orientation, frame, config.glow, false);
             remaining--;
         }
     }
@@ -96,18 +114,34 @@ public final class ParticleCosmeticManager {
         ParticleSettings config = MenuPreferences.get().particleSettings(cosmetic);
         if (firstPerson ? !config.firstPerson : !config.thirdPerson) return;
         var frame = ParticleEmitter.sample(cosmetic, config, time, lowSpec ? 24 : 64,
-            age -> trailOffset(age, position, partialTick));
+            age -> LOCAL_TRAIL.offset(age, position, partialTick));
         ParticleRenderer.submit(pose, collector, position.subtract(camera.pos), camera.orientation, frame, config.glow, firstPerson);
     }
 
-    private static Vec3 trailOffset(double ticksAgo, Vec3 position, float partialTick) {
-        // The rendered feet are between the newest two tick samples.
-        double age = Math.min(ticksAgo + 1 - partialTick, HISTORY.length - 1);
-        int index = (int) age;
-        Vec3 newer = HISTORY[Math.floorMod(head - index, HISTORY.length)];
-        if (newer == null) return Vec3.ZERO;
-        Vec3 older = index + 1 < HISTORY.length ? HISTORY[Math.floorMod(head - index - 1, HISTORY.length)] : null;
-        return (older == null ? newer : newer.lerp(older, age - index)).subtract(position);
+    private static final class TrailHistory {
+        private final Vec3[] samples = new Vec3[18];
+        private int head;
+
+        void clear() {
+            Arrays.fill(samples, null);
+            head = 0;
+        }
+
+        void record(Vec3 position) {
+            if (samples[head] != null && samples[head].distanceToSqr(position) > 16) clear();
+            head = (head + 1) % samples.length;
+            samples[head] = position;
+        }
+
+        Vec3 offset(double ticksAgo, Vec3 position, float partialTick) {
+            // The rendered feet are between the newest two tick samples.
+            double age = Math.min(ticksAgo + 1 - partialTick, samples.length - 1);
+            int index = (int) age;
+            Vec3 newer = samples[Math.floorMod(head - index, samples.length)];
+            if (newer == null) return Vec3.ZERO;
+            Vec3 older = index + 1 < samples.length ? samples[Math.floorMod(head - index - 1, samples.length)] : null;
+            return (older == null ? newer : newer.lerp(older, age - index)).subtract(position);
+        }
     }
 
     private ParticleCosmeticManager() { }

@@ -1,5 +1,8 @@
 package com.eclipe.arcanum.menu;
 
+import com.google.gson.JsonObject;
+import java.util.Locale;
+
 final class ParticleSettings {
     enum Slider {
         SIZE("Size", .08f, .42f), AMOUNT("Amount", 8, 64), SPEED("Animation speed", .25f, 3),
@@ -9,6 +12,7 @@ final class ParticleSettings {
         final String label;
         final float min, max;
         Slider(String label, float min, float max) { this.label = label; this.min = min; this.max = max; }
+        String syncKey() { return name().toLowerCase(Locale.ROOT); }
     }
 
     int color = -1;
@@ -23,6 +27,40 @@ final class ParticleSettings {
         var config = new ParticleSettings();
         config.animation = cosmetic.animation();
         config.chroma = cosmetic.id().equals("rgb");
+        return config;
+    }
+
+    JsonObject appearance() {
+        var appearance = new JsonObject();
+        appearance.addProperty("color", color);
+        appearance.addProperty("chroma", chroma);
+        appearance.addProperty("trail", trail);
+        appearance.addProperty("animation", animation.name());
+        for (Slider slider : Slider.values()) appearance.addProperty(slider.syncKey(), get(slider));
+        return appearance;
+    }
+
+    static ParticleSettings remoteAppearance(ParticleCosmetic cosmetic, JsonObject appearance) {
+        var config = defaults(cosmetic);
+        if (appearance == null) return config;
+        for (Slider slider : Slider.values()) {
+            var value = appearance.get(slider.syncKey());
+            if (value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber()
+                && Float.isFinite(value.getAsFloat())) config.set(slider, value.getAsFloat());
+        }
+        var color = appearance.get("color");
+        if (color != null && color.isJsonPrimitive() && color.getAsJsonPrimitive().isNumber() && color.getAsDouble() == color.getAsInt()
+            && color.getAsInt() >= 0 && color.getAsInt() <= 0xffffff) config.color = color.getAsInt();
+        var chroma = appearance.get("chroma");
+        if (chroma != null && chroma.isJsonPrimitive() && chroma.getAsJsonPrimitive().isBoolean()) config.chroma = chroma.getAsBoolean();
+        var trail = appearance.get("trail");
+        if (trail != null && trail.isJsonPrimitive() && trail.getAsJsonPrimitive().isBoolean()) config.trail = trail.getAsBoolean();
+        var animation = appearance.get("animation");
+        if (animation != null && animation.isJsonPrimitive() && animation.getAsJsonPrimitive().isString()) {
+            for (ParticleAnimation mode : ParticleAnimation.values()) {
+                if (mode.name().equals(animation.getAsString())) config.animation = mode;
+            }
+        }
         return config;
     }
 

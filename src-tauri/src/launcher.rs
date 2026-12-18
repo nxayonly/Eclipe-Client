@@ -399,8 +399,9 @@ pub async fn prepare(state: &State, instance: &Instance, job: &Job) -> Result<Pr
         client,
         base,
         loader: loader.metadata,
-        game,
-        native_dir,
+        // Java and native libraries can reject Windows verbatim paths.
+        game: dunce::simplified(&game).to_path_buf(),
+        native_dir: dunce::simplified(&native_dir).to_path_buf(),
         classpath,
         index,
         logging,

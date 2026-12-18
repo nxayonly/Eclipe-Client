@@ -33,6 +33,7 @@ final class ParticleSettingsScreen extends GameplayScreen {
         button(left + panelWidth - 64, top + 8, 55, 17, "Reset", -1, () -> {
             draft = ParticleSettings.defaults(cosmetic);
             dirty = true;
+            saveDraft();
             rebuildWidgets();
         });
         if (previewWidth > 0) {
@@ -45,11 +46,14 @@ final class ParticleSettingsScreen extends GameplayScreen {
             this, "Animation pattern", modes, draft.animation.label, selection -> {
                 draft.animation = Arrays.stream(ParticleAnimation.values()).filter(mode -> mode.label.equals(selection)).findFirst().orElseThrow();
                 dirty = true;
+                saveDraft();
             })));
         button(x + w + GAP, y, w, 17, "Particle color", -1, () -> minecraft.setScreen(new SettingsControls.ColorPicker(
             this, "Particle color", String.format("#%06X", draft.color < 0 ? cosmetic.color() : draft.color), value -> {
                 draft.color = Integer.parseInt(value.substring(1), 16);
+                draft.chroma = false;
                 dirty = true;
+                saveDraft();
             })));
 
         var sliders = ParticleSettings.Slider.values();
@@ -71,17 +75,22 @@ final class ParticleSettingsScreen extends GameplayScreen {
         button(x, y, w, 17, label + (enabled.getAsBoolean() ? "  On" : "  Off"), -1, () -> {
             toggle.run();
             dirty = true;
+            saveDraft();
             rebuildWidgets();
         });
     }
 
     @Override
     public void removed() {
+        saveDraft();
+        super.removed();
+    }
+
+    private void saveDraft() {
         if (dirty) {
             if (MenuPreferences.get().saveParticleSettings(cosmetic, draft)) dirty = false;
             else GameplayClient.notify(GameplayUi.text("Could not save particle settings"));
         }
-        super.removed();
     }
 
     @Override
