@@ -75,7 +75,8 @@ public final class Modules {
         WAYPOINTS("Waypoints", Category.UTILITY, "Save local coordinates and show direction and distance in the same world."),
         FRIENDS("Friend List", Category.UTILITY, "Keep a local friend list and see who is on the current server."),
         DISCORD("Discord Rich Presence", Category.UTILITY, "Share that you are playing Eclipe with the local Discord desktop app."),
-        NOTIFICATIONS("Client Notifications", Category.UTILITY, "Show Eclipe module changes and local warnings in game.");
+        NOTIFICATIONS("Client Notifications", Category.UTILITY, "Show Eclipe module changes and local warnings in game."),
+        INVENTORY_SCALE("Inventory Scale Fix", Category.UTILITY, "Set a separate GUI scale for inventory, crafting, and container screens.");
 
         final String title;
         final Category category;

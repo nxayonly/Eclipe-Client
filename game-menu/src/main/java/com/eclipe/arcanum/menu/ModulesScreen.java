@@ -1,5 +1,8 @@
 package com.eclipe.arcanum.menu;
 
+import static com.eclipe.arcanum.menu.GameplayUi.rounded;
+import static com.eclipe.arcanum.menu.GameplayUi.surface;
+
 import com.eclipe.arcanum.menu.Modules.Feature;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -257,19 +260,6 @@ final class ModulesScreen extends GameplayScreen {
         GameplayUi.fitted(graphics, title, x + (w - titleWidth) / 2, y + 9, titleWidth, WHITE);
         GameplayUi.centered(graphics, "Press a key or mouse button", x + w / 2, y + 25, WHITE);
         GameplayUi.centered(graphics, "Backspace clears  /  Esc cancels", x + w / 2, y + 41, MUTED);
-    }
-
-    private static void surface(GuiGraphics graphics, int x, int y, int w, int h, int fill, int edge) {
-        rounded(graphics, x, y, w, h, edge);
-        rounded(graphics, x + 1, y + 1, w - 2, h - 2, fill);
-    }
-
-    private static void rounded(GuiGraphics graphics, int x, int y, int w, int h, int color) {
-        graphics.fill(x + 2, y, x + w - 2, y + 1, color);
-        graphics.fill(x + 1, y + 1, x + w - 1, y + 2, color);
-        graphics.fill(x, y + 2, x + w, y + h - 2, color);
-        graphics.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, color);
-        graphics.fill(x + 2, y + h - 1, x + w - 2, y + h, color);
     }
 
     private enum Action { TOGGLE, FAVORITE, BIND, SETTINGS }

@@ -37,6 +37,19 @@ final class GameplayUi {
         graphics.renderOutline(x, y, width, height, border);
     }
 
+    static void surface(GuiGraphics graphics, int x, int y, int w, int h, int fill, int edge) {
+        rounded(graphics, x, y, w, h, edge);
+        rounded(graphics, x + 1, y + 1, w - 2, h - 2, fill);
+    }
+
+    static void rounded(GuiGraphics graphics, int x, int y, int w, int h, int color) {
+        graphics.fill(x + 2, y, x + w - 2, y + 1, color);
+        graphics.fill(x + 1, y + 1, x + w - 1, y + 2, color);
+        graphics.fill(x, y + 2, x + w, y + h - 2, color);
+        graphics.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, color);
+        graphics.fill(x + 2, y + h - 1, x + w - 2, y + h, color);
+    }
+
     static void text(GuiGraphics graphics, String label, int x, int y, int width, int color) {
         Font font = Minecraft.getInstance().font;
         graphics.drawString(font, text(font.plainSubstrByWidth(label, Math.max(0, width))), x, y, color, false);

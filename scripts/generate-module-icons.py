@@ -279,6 +279,11 @@ ICONS = {
               (12, 11), (3, 11), outline=LILAC),
         line(LIGHT, (6, 13), (9, 13)), dots(LIGHT, (7, 2), (8, 2), (3, 5), (12, 5)),
     ],
+    "INVENTORY_SCALE": [
+        box(INK, (3, 4, 12, 12), VIOLET),
+        line(LILAC, (1, 6), (1, 2), (5, 2)), line(LILAC, (10, 14), (14, 14), (14, 10)),
+        line(LIGHT, (5, 9), (10, 9)), dots(LIGHT, (5, 6), (8, 6), (10, 6)),
+    ],
 }
 
 module_source = MENU / "java/com/eclipe/arcanum/menu/Modules.java"

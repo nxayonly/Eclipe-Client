@@ -227,6 +227,7 @@ public final class ClientSettings {
         append(all, Feature.PARTICLE_LIMIT, Control.number("count", "New particles per tick", 120, 10, 1000));
         append(all, Feature.TIMESTAMPS, Control.choice("format", "Time format", "24-hour", "12-hour"));
         append(all, Feature.DISCORD, Control.text("appId", "Discord application ID", ""));
+        append(all, Feature.INVENTORY_SCALE, Control.number("scale", "Inventory GUI scale", 2, 1, 6));
         return all;
     }
 

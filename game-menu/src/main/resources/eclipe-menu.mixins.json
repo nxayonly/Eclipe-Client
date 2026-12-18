@@ -6,7 +6,7 @@
     "AvatarRendererMixin", "AvatarRenderStateMixin", "SkinTextureDownloaderMixin", "TitleScreenMixin",
     "GameplayInputMixin", "GameplayMouseMixin", "GameplayTickMixin", "GameplayHudMixin",
     "GameplayCameraMixin", "GameplayHandsMixin", "GameplayFireMixin", "GameplayFeedbackMixin", "GameplayAttackMixin",
-    "GameplayOptionsMixin", "GameplayFpsMixin", "GameplayChatMixin", "GameplayHitboxMixin",
+    "GameplayOptionsMixin", "GameplayFpsMixin", "GameplayChatMixin", "GameplayHitboxMixin", "InventoryScaleMixin",
     "GameplayParticlesMixin", "GameplayParticleAlphaMixin", "GameplayWorldMixin", "GameplayLightmapMixin",
     "GameplayFogMixin", "GameplaySkyMixin", "GameplayWeatherMixin", "GameplayHitColorMixin",
     "GameplayGroundItemStateMixin", "GameplayItemPhysicsMixin", "GameplayGlintMixin"
