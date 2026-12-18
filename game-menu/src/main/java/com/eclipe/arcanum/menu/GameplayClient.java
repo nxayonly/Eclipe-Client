@@ -149,6 +149,7 @@ public final class GameplayClient implements ClientModInitializer {
             previousX = client.player.getX();
             previousZ = client.player.getZ();
             if (client.player.hurtTime > 0) combo = 0;
+            RemoteCosmetics.tick(client);
             GameplayEffects.tick(client);
         }
         DiscordActivity.tick(client);

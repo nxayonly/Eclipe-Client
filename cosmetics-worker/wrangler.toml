@@ -7,3 +7,11 @@ compatibility_date = "2026-01-01"
 [[kv_namespaces]]
 binding = "COSMETICS_KV"
 id = "7478ac580083464e97020a64afb9d1d3"
+
+[[durable_objects.bindings]]
+name = "COSMETICS_REGISTRY"
+class_name = "CosmeticsRegistry"
+
+[[migrations]]
+tag = "cosmetics-registry-v1"
+new_sqlite_classes = ["CosmeticsRegistry"]

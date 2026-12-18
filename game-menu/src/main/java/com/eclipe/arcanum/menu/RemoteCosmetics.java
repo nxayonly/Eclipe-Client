@@ -5,6 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
+import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -12,41 +13,51 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import net.minecraft.client.Minecraft;
 import org.slf4j.Logger;
 
 final class RemoteCosmetics {
     private static final String DEFAULT_URL = "https://eclipe-cosmetics-sync.eclipeclient.workers.dev";
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Gson GSON = new Gson();
-    private static final long CACHE_TTL_MS = 60_000L;
-    private static final long SYNC_INTERVAL_MS = 120_000L;
+    private static final long CACHE_TTL_MS = 30_000L;
+    private static final long RETRY_MS = 10_000L;
+    private static final long SYNC_INTERVAL_MS = 30 * 60_000L;
     private static final HttpClient HTTP = HttpClient.newBuilder()
         .connectTimeout(Duration.ofSeconds(5))
         .build();
-    private static final ScheduledExecutorService EXECUTOR = Executors.newSingleThreadScheduledExecutor(r -> {
+    private static final ScheduledExecutorService EXECUTOR = Executors.newScheduledThreadPool(2, r -> {
         Thread t = new Thread(r, "eclipe-cosmetics-sync");
         t.setDaemon(true);
         return t;
     });
-    private static final Map<String, CachedProfile> CACHE = new ConcurrentHashMap<>();
-    private static final Set<String> PENDING = ConcurrentHashMap.newKeySet();
+    private static final Map<Lookup, CachedProfile> CACHE = new ConcurrentHashMap<>();
+    private static final Set<Lookup> PENDING = ConcurrentHashMap.newKeySet();
     private static final AtomicBoolean FLUSH_SCHEDULED = new AtomicBoolean(false);
-    private static volatile long lastSyncAt;
-    private static volatile String lastSyncedHash = "";
 
-    private record CachedProfile(CosmeticsManager.RemoteProfile profile, long fetchedAt) { }
+    // Upload bookkeeping belongs to the Minecraft client thread.
+    private static Upload upload;
+    private static Publication lastPublished;
+    private static long lastPublishedAt;
+    private static long nextUploadAt;
+    private static long nextTickAt;
+
+    private record Publication(String base, String uuid, Map<String, String> equipped, String color) { }
+    private record Upload(Publication publication, CompletableFuture<Boolean> result) { }
+    private record Lookup(String base, String uuid) { }
+    private record CachedProfile(CosmeticsManager.RemoteProfile profile, long refreshAt) { }
 
     static String endpoint() {
         String prop = System.getProperty("eclipe.cosmeticsUrl", "").trim();
@@ -66,89 +77,86 @@ final class RemoteCosmetics {
         return uuid.toString().replace("-", "").toLowerCase(Locale.ROOT);
     }
 
-    static void ensureSynced(UUID uuid) {
-        if (uuid == null) return;
-        String base = endpoint();
-        if (base.isEmpty()) return;
+    static void tick(Minecraft client) {
         long now = System.currentTimeMillis();
-        Map<String, String> equipped = currentEquipped();
-        String color = MenuPreferences.get().profile.color == null ? "" : MenuPreferences.get().profile.color;
-        String hash = equipped.toString() + "|" + color;
-        if (hash.equals(lastSyncedHash) && now - lastSyncAt < SYNC_INTERVAL_MS) return;
-        lastSyncedHash = hash;
-        lastSyncAt = now;
-        String id = normalize(uuid);
-        EXECUTOR.execute(() -> postCosmetics(base, id, equipped, color));
-    }
+        if (now < nextTickAt) return;
+        nextTickAt = now + 1_000L;
+        if (upload != null) {
+            if (!upload.result().isDone()) return;
+            if (upload.result().getNow(false)) {
+                lastPublished = upload.publication();
+                lastPublishedAt = now;
+                nextUploadAt = now + 1_000L;
+            } else {
+                nextUploadAt = now + RETRY_MS;
+            }
+            upload = null;
+        }
 
-    static void syncNow(UUID uuid) {
-        lastSyncedHash = "";
-        ensureSynced(uuid);
+        var connection = client.getConnection();
+        if (now < nextUploadAt || client.player == null || client.level == null || connection == null) return;
+        // Some servers list the local player under a different UUID from the launch profile.
+        var listed = connection.getPlayerInfo(connection.getLocalGameProfile().name());
+        UUID uuid = listed == null ? client.player.getUUID() : listed.getProfile().id();
+        String color = MenuPreferences.get().profile.color;
+        Publication desired = new Publication(endpoint(), normalize(uuid), currentEquipped(), color == null ? "" : color);
+        if (desired.equals(lastPublished) && now - lastPublishedAt < SYNC_INTERVAL_MS) return;
+
+        upload = new Upload(desired, CompletableFuture.supplyAsync(() -> postCosmetics(desired), EXECUTOR));
     }
 
     static CosmeticsManager.RemoteProfile lookup(UUID uuid) {
         if (uuid == null) return null;
-        String base = endpoint();
-        if (base.isEmpty()) return null;
-        String id = normalize(uuid);
-        long now = System.currentTimeMillis();
-        CachedProfile cached = CACHE.get(id);
-        if (cached != null) {
-            if (now - cached.fetchedAt() >= CACHE_TTL_MS && PENDING.add(id)) {
-                scheduleFlush(base);
-            }
-            return cached.profile();
-        }
-        if (PENDING.add(id)) {
-            scheduleFlush(base);
-        }
-        return null;
+        Lookup key = new Lookup(endpoint(), normalize(uuid));
+        CachedProfile cached = CACHE.get(key);
+        if ((cached == null || System.currentTimeMillis() >= cached.refreshAt()) && PENDING.add(key)) scheduleFlush();
+        return cached == null ? null : cached.profile();
     }
 
-    private static void scheduleFlush(String base) {
+    private static void scheduleFlush() {
         if (FLUSH_SCHEDULED.compareAndSet(false, true)) {
             EXECUTOR.schedule(() -> {
-                FLUSH_SCHEDULED.set(false);
-                flushBatch(base);
+                try {
+                    flushBatch();
+                } finally {
+                    FLUSH_SCHEDULED.set(false);
+                    if (!PENDING.isEmpty()) scheduleFlush();
+                }
             }, 250, TimeUnit.MILLISECONDS);
         }
     }
 
-    private static void flushBatch(String base) {
-        List<String> batch = new ArrayList<>(32);
-        var it = PENDING.iterator();
-        while (it.hasNext() && batch.size() < 32) {
-            batch.add(it.next());
-            it.remove();
-        }
-        if (batch.isEmpty()) return;
-        if (!PENDING.isEmpty()) scheduleFlush(base);
+    private static void flushBatch() {
+        Lookup first = PENDING.stream().findFirst().orElse(null);
+        if (first == null) return;
+        List<Lookup> batch = PENDING.stream().filter(key -> key.base().equals(first.base())).limit(32).toList();
         try {
-            String query = URLEncoder.encode(String.join(",", batch), StandardCharsets.UTF_8);
+            String joined = String.join(",", batch.stream().map(Lookup::uuid).toList());
+            String query = URLEncoder.encode(joined, StandardCharsets.UTF_8);
             HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(base + "/cosmetics?uuids=" + query))
+                .uri(URI.create(first.base() + "/cosmetics?uuids=" + query))
                 .timeout(Duration.ofSeconds(6))
                 .GET()
                 .build();
             HttpResponse<String> response = HTTP.send(request, HttpResponse.BodyHandlers.ofString());
-            long now = System.currentTimeMillis();
             if (response.statusCode() / 100 != 2) {
-                for (String id : batch) CACHE.put(id, new CachedProfile(null, now));
-                return;
+                throw new IOException("Cosmetics lookup returned HTTP " + response.statusCode());
             }
-            JsonObject root = JsonParser.parseString(response.body()).getAsJsonObject();
-            JsonObject players = root.has("players") && root.get("players").isJsonObject()
-                ? root.getAsJsonObject("players") : new JsonObject();
-            for (String id : batch) {
-                JsonElement entry = players.get(id);
+            JsonObject players = JsonParser.parseString(response.body()).getAsJsonObject().getAsJsonObject("players");
+            if (players == null) throw new IOException("Missing players in cosmetics response");
+            long now = System.currentTimeMillis();
+            for (Lookup key : batch) {
+                JsonElement entry = players.get(key.uuid());
                 CosmeticsManager.RemoteProfile parsed = entry != null && entry.isJsonObject()
                     ? parseProfile(entry.getAsJsonObject()) : null;
-                CACHE.put(id, new CachedProfile(parsed, now));
+                CACHE.put(key, new CachedProfile(parsed, now + (parsed == null ? RETRY_MS : CACHE_TTL_MS)));
             }
         } catch (Exception e) {
             LOGGER.debug("Remote cosmetics fetch failed", e);
-            long now = System.currentTimeMillis();
-            for (String id : batch) CACHE.putIfAbsent(id, new CachedProfile(null, now));
+            long retryAt = System.currentTimeMillis() + RETRY_MS;
+            for (Lookup key : batch) CACHE.compute(key, (ignored, old) -> new CachedProfile(old == null ? null : old.profile(), retryAt));
+        } finally {
+            PENDING.removeAll(batch);
         }
     }
 
@@ -164,25 +172,25 @@ final class RemoteCosmetics {
             }
         }
         String color = obj.has("color") && obj.get("color").isJsonPrimitive() ? obj.get("color").getAsString() : "";
-        return items.isEmpty() ? null : new CosmeticsManager.RemoteProfile(items, color);
+        return items.isEmpty() ? null : new CosmeticsManager.RemoteProfile(Map.copyOf(items), color);
     }
 
-    private static void postCosmetics(String base, String uuid, Map<String, String> equipped, String color) {
+    private static boolean postCosmetics(Publication publication) {
         try {
-            Map<String, Object> body = new HashMap<>();
-            body.put("uuid", uuid);
-            body.put("equipped", equipped);
-            body.put("color", color);
+            Map<String, Object> body = Map.of("uuid", publication.uuid(), "equipped", publication.equipped(), "color", publication.color());
             HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(base + "/cosmetics"))
+                .uri(URI.create(publication.base() + "/cosmetics"))
                 .timeout(Duration.ofSeconds(6))
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(GSON.toJson(body)))
                 .build();
-            HTTP.send(request, HttpResponse.BodyHandlers.discarding());
+            int status = HTTP.send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
+            if (status / 100 == 2) return true;
+            LOGGER.debug("Local cosmetics sync returned HTTP {}", status);
         } catch (Exception e) {
             LOGGER.debug("Local cosmetics sync failed", e);
         }
+        return false;
     }
 
     private static Map<String, String> currentEquipped() {

@@ -24,7 +24,6 @@ public final class CosmeticsManager {
         access.eclipe$setLocalCosmetics(local);
         access.eclipe$setRemoteCosmetics(null);
         if (local) {
-            RemoteCosmetics.ensureSynced(avatar.getUUID());
             var cape = WardrobeCatalog.active("Capes");
             if (cape != null) {
                 PlayerSkin original = state.skin;
