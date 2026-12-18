@@ -14,7 +14,8 @@ import org.joml.Vector3f;
 final class ParticleRenderer {
     static final int TILE = 24, COLS = 8, WIDTH = 192, HEIGHT = 72;
     static final Identifier TEXTURE = MenuArt.texture("particle-sprites");
-    private static final RenderType MATERIAL = RenderTypes.entityTranslucentEmissive(TEXTURE);
+    // This vanilla translucent material keeps the atlas colors without directional shading.
+    private static final RenderType MATERIAL = RenderTypes.eyes(TEXTURE);
 
     static void submit(PoseStack pose, SubmitNodeCollector collector, Vec3 origin, Quaternionf facing,
                        ParticleEmitter.Frame frame, float glow, boolean firstPerson) {
@@ -26,9 +27,8 @@ final class ParticleRenderer {
             for (var sprite : frame.sprites()) {
                 if (firstPerson && origin.add(sprite.x(), sprite.y(), sprite.z()).lengthSqr() < .24) continue;
                 if (glow > 0) {
-                    int alpha = Math.round((sprite.color() >>> 24) * glow * .65f);
                     sprite(matrix, vertices, right, up, sprite, sprite.size() * (1.8f + glow), ParticleEmitter.GLOW,
-                        alpha << 24 | sprite.color() & 0xffffff);
+                        glowColor(sprite.color(), glow));
                 }
                 sprite(matrix, vertices, right, up, sprite, sprite.size(), sprite.glyph(), sprite.color());
             }
@@ -37,7 +37,8 @@ final class ParticleRenderer {
                 if (firstPerson && origin.add(line.x(), line.y(), line.z()).lengthSqr() < .24) continue;
                 float x = (float) line.x(), y = (float) line.y(), z = (float) line.z();
                 float endX = (float) line.endX(), endY = (float) line.endY(), endZ = (float) line.endZ();
-                var side = new Vector3f(endX - x, endY - y, endZ - z).cross(normal);
+                var direction = new Vector3f(endX - x, endY - y, endZ - z);
+                var side = new Vector3f(normal).cross(direction);
                 if (side.lengthSquared() < .000001f) continue;
                 side.normalize(line.width());
                 quad(matrix, vertices, x - side.x, y - side.y, z - side.z,
@@ -47,6 +48,11 @@ final class ParticleRenderer {
             }
         });
         pose.popPose();
+    }
+
+    static int glowColor(int color, float glow) {
+        int alpha = Math.round((color >>> 24) * glow * .85f);
+        return alpha << 24 | color & 0xffffff;
     }
 
     private static void sprite(PoseStack.Pose pose, VertexConsumer sink, Vector3f right, Vector3f up,

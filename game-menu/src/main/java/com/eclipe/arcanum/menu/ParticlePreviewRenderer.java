@@ -23,8 +23,8 @@ final class ParticlePreviewRenderer {
             float x = px(center, scale, sprite.x(), sprite.z()), y = py(feet, scale, sprite.y(), sprite.z());
             int size = Math.max(2, Math.round(sprite.size() * scale));
             if (glow > 0) {
-                int tone = Math.round((sprite.color() >>> 24) * glow * .65f) << 24 | sprite.color() & 0xffffff;
-                blit(graphics, x, y, (int) (size * (1.8f + glow)), 0, ParticleEmitter.GLOW, tone);
+                blit(graphics, x, y, (int) (size * (1.8f + glow)), 0, ParticleEmitter.GLOW,
+                    ParticleRenderer.glowColor(sprite.color(), glow));
             }
             blit(graphics, x, y, size, -sprite.angle(), sprite.glyph(), sprite.color());
         }

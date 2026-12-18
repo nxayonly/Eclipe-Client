@@ -3,23 +3,26 @@ package com.eclipe.arcanum.menu;
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.IntFunction;
+import java.util.function.DoubleFunction;
 import net.minecraft.world.phys.Vec3;
 
 /** Samples cosmetic motion in blocks relative to a player's feet. */
 final class ParticleEmitter {
     private static final double TURN = Math.PI * 2;
     static final int GLOW = 19;
+    private static final int CROWN_STAR = 21;
     record Sprite(double x, double y, double z, float size, float angle, int glyph, int color) { }
     record Line(double x, double y, double z, double endX, double endY, double endZ, float width, int color) { }
     record Frame(List<Sprite> sprites, List<Line> lines) { }
 
-    static Frame sample(ParticleCosmetic cosmetic, ParticleSettings config, double seconds, int limit, IntFunction<Vec3> trail) {
+    static Frame sample(ParticleCosmetic cosmetic, ParticleSettings config, double seconds, int limit, DoubleFunction<Vec3> trail) {
         int count = Math.clamp((int) config.amount, 1, Math.max(1, Math.min(64, limit)));
         List<Sprite> sprites = new ArrayList<>(count + 12);
         List<Line> lines = new ArrayList<>();
         double time = seconds * config.speed;
         double spin = time * config.rotation * 1.65;
+        boolean crown = cosmetic.id().equals("crown");
+        float baseSize = config.size * (crown ? 1.16f : 1);
         for (int i = 0; i < count; i++) {
             double u = i / (double) count;
             double random = noise(i * 3 + 17);
@@ -36,7 +39,7 @@ final class ParticleEmitter {
                 case GROUND_RING -> { radius = config.radius * (i % 2 == 0 ? 1 : .74); y = .14 + .19 * age; }
                 case BODY_AURA -> { radius *= .74 + Math.sin(age * Math.PI) * .3; y += .25 * Math.sin(angle); }
                 case MOVEMENT_TRAIL -> {
-                    drift = trail == null ? new Vec3(-age * .75, 0, Math.sin(age * TURN) * .23) : trail.apply((int) (age * 17));
+                    drift = trail == null ? new Vec3(-age * .75, 0, Math.sin(age * TURN) * .23) : trail.apply(age * 17);
                     y = .38 + age * .88;
                     radius *= .48;
                 }
@@ -44,11 +47,12 @@ final class ParticleEmitter {
                 case RISING -> { y = .09 + age * 1.92; radius *= .63 + age * .47; }
                 case FALLING -> { y = 2.10 - age * 1.95; angle += age; }
             }
-            float alpha = config.opacity * (float) Math.min(1, Math.min(age * 5, (1 - age) * 3));
-            float size = config.size * (.69f + (float) random * .68f);
+            float fade = (float) Math.min(1, Math.min(age / .08, (1 - age) / .12));
+            float alpha = config.opacity * fade * fade * (3 - 2 * fade);
+            float size = baseSize * (.69f + (float) random * .68f);
             int glyph = cosmetic.glyph();
             if (cosmetic.id().equals("dragon")) glyph = i % 3 == 0 ? 9 : 8;
-            if (cosmetic.id().equals("crown") && i % 4 != 0) glyph = 8;
+            if (crown && i % 4 != 0) glyph = CROWN_STAR;
             if (cosmetic.id().equals("warden") && i % 3 == 0) glyph = 9;
             int tone = color(cosmetic, config, time, u, i % 3 == 0, alpha);
             sprites.add(new Sprite(Math.cos(angle) * radius + drift.x, y + config.vertical + drift.y,
@@ -130,7 +134,7 @@ final class ParticleEmitter {
                 }
             }
             case "crown" -> sprites.add(new Sprite(0, height + 2.19 + Math.sin(spin) * .11, 0,
-                config.size * 2.8f, (float) Math.sin(spin) * .18f, 15, color));
+                config.size * 3.1f, (float) Math.sin(spin) * .18f, cosmetic.glyph(), color));
             default -> { }
         }
     }

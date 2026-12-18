@@ -16,8 +16,10 @@ def sprite(index, paint):
 white = (255, 255, 255, 255)
 shade = (174, 174, 174, 255)
 light = (240, 240, 240, 255)
+outline = (86, 86, 86, 255)
 flame = [(4, 16), (7, 9), (10, 12), (10, 6), (15, 2), (14, 9), (19, 13), (19, 18), (15, 22), (8, 21)]
 star = [(12, 2), (14, 9), (22, 12), (14, 14), (12, 22), (10, 14), (2, 12), (10, 10)]
+crown = [(2, 5), (8, 11), (12, 2), (16, 11), (22, 5), (20, 20), (4, 20)]
 
 sprite(0, lambda d: (d.polygon(flame, fill=shade), d.polygon([(8, 18), (12, 9), (16, 17), (14, 21), (10, 21)], fill=white)))
 sprite(1, lambda d: ([d.line((12, 3, 12, 21), fill=white, width=2),
@@ -44,15 +46,19 @@ sprite(13, lambda d: (d.polygon([(4, 7), (9, 4), (13, 6), (17, 3), (20, 6), (19,
                      d.line((7, 17, 12, 14, 15, 9), fill=shade, width=2)))
 sprite(14, lambda d: (d.polygon([(3, 18), (5, 9), (11, 4), (21, 3), (20, 12), (16, 18), (8, 21)], fill=shade),
                      d.line((3, 22, 11, 13, 18, 6), fill=white, width=2), d.line((11, 13, 11, 8), fill=white)))
-sprite(15, lambda d: (d.polygon([(3, 6), (8, 12), (12, 3), (16, 12), (21, 6), (19, 19), (5, 19)], fill=white),
-                     d.line((6, 16, 18, 16), fill=shade, width=2), d.point((12, 12), fill=shade)))
+sprite(15, lambda d: (d.polygon(crown, fill=outline),
+                     d.polygon([(4, 8), (8, 13), (12, 5), (16, 13), (20, 8), (19, 18), (5, 18)], fill=white),
+                     d.line((6, 16, 18, 16), fill=shade, width=2),
+                     d.polygon([(12, 10), (14, 13), (12, 15), (10, 13)], fill=shade)))
 sprite(16, lambda d: (d.polygon([(12, 2), (22, 12), (12, 22), (2, 12)], outline=white, width=2),
                      d.line((8, 15, 8, 8, 15, 8, 13, 12, 16, 16), fill=light, width=2)))
 sprite(17, lambda d: (d.ellipse((2, 5, 22, 19), outline=white, width=2), d.ellipse((5, 8, 19, 16), outline=shade, width=2)))
 sprite(18, lambda d: (d.polygon([(2, 4), (12, 6), (20, 11), (16, 19), (11, 14), (6, 15)], fill=shade),
                      d.line((3, 5, 11, 7, 19, 11), fill=white, width=2)))
-sprite(19, lambda d: [d.ellipse((i, i, 23 - i, 23 - i), fill=(255, 255, 255, (i + 1) ** 2 * 2 // 3)) for i in range(11)])
+sprite(19, lambda d: [d.ellipse((i, i, 23 - i, 23 - i), fill=(255, 255, 255, (i + 1) ** 2 * 3 // 2)) for i in range(11)])
 sprite(20, lambda d: d.rectangle((2, 2, 21, 21), fill=white))
+sprite(21, lambda d: (d.polygon(star, fill=outline),
+                     d.polygon([(12, 5), (14, 10), (19, 12), (14, 14), (12, 19), (10, 14), (5, 12), (10, 10)], fill=white)))
 
 output = Path(__file__).resolve().parents[1] / "game-menu/src/main/resources/assets/eclipe_menu/textures/gui/particle-sprites.png"
 atlas.save(output)

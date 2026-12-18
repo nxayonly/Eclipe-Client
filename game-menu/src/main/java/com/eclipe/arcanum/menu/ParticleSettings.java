@@ -17,7 +17,7 @@ final class ParticleSettings {
     boolean firstPerson;
     boolean thirdPerson = true;
     ParticleAnimation animation;
-    float size = .19f, amount = 30, speed = 1, rotation = 1, radius = .77f, life = 1.8f, opacity = .88f, glow = .46f, vertical;
+    float size = .19f, amount = 30, speed = 1, rotation = 1, radius = .77f, life = 1.8f, opacity = 1f, glow = .46f, vertical;
 
     static ParticleSettings defaults(ParticleCosmetic cosmetic) {
         var config = new ParticleSettings();

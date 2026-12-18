@@ -14,7 +14,7 @@
   {"id":"aura","name":"Aura","rarity":2,"glyph":12,"color":"#e0a4ff","accent":"#f7d8ff","mode":"Orbit"},
   {"id":"petal","name":"Petal","rarity":1,"glyph":13,"color":"#ff94c1","accent":"#ffe0ec","mode":"Floating"},
   {"id":"leaf","name":"Leaf","rarity":0,"glyph":14,"color":"#73d879","accent":"#dbf090","mode":"Movement Trail"},
-  {"id":"crown","name":"Crown","rarity":3,"glyph":15,"color":"#ffc95c","accent":"#fff1b9","mode":"Orbit"},
+  {"id":"crown","name":"Crown","rarity":3,"glyph":15,"color":"#ffda69","accent":"#fff5c6","mode":"Orbit"},
   {"id":"rune","name":"Rune","rarity":3,"glyph":16,"color":"#cc98ff","accent":"#ffe1ff","mode":"Ground Ring"},
   {"id":"rgb","name":"RGB","rarity":4,"glyph":17,"color":"#c084fc","accent":"#ffffff","mode":"Double Spiral"}
 ]

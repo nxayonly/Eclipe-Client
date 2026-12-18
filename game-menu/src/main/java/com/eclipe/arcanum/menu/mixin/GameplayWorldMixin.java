@@ -65,7 +65,7 @@ abstract class GameplayWorldMixin {
 
     @Inject(method = "submitEntities", at = @At("TAIL"))
     private void eclipe$cosmeticParticles(PoseStack pose, LevelRenderState state, SubmitNodeCollector collector, CallbackInfo callback) {
-        ParticleCosmeticManager.submit(pose, collector, state.cameraRenderState);
+        ParticleCosmeticManager.submit(pose, collector, state);
     }
 
     @ModifyVariable(method = "renderHitOutline", at = @At("HEAD"), argsOnly = true, ordinal = 0)
