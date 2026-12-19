@@ -16,5 +16,9 @@
   {"id":"leaf","name":"Leaf","rarity":0,"glyph":14,"color":"#73d879","accent":"#dbf090","mode":"Movement Trail"},
   {"id":"crown","name":"Crown","rarity":3,"glyph":15,"color":"#ffda69","accent":"#fff5c6","mode":"Orbit"},
   {"id":"rune","name":"Rune","rarity":3,"glyph":16,"color":"#cc98ff","accent":"#ffe1ff","mode":"Ground Ring"},
-  {"id":"rgb","name":"RGB","rarity":4,"glyph":17,"color":"#c084fc","accent":"#ffffff","mode":"Double Spiral"}
+  {"id":"rgb","name":"RGB","rarity":4,"glyph":17,"color":"#c084fc","accent":"#ffffff","mode":"Double Spiral"},
+  {"id":"celestial-aura","name":"Celestial Aura","rarity":5,"glyph":18,"color":"#ffffff","accent":"#c0c0d0","mode":"Double Spiral"},
+  {"id":"shadow-aura","name":"Shadow Aura","rarity":5,"glyph":19,"color":"#000000","accent":"#b0b0b0","mode":"Double Spiral"},
+  {"id":"solar-flare","name":"Solar Flare","rarity":3,"glyph":21,"color":"#ff8728","accent":"#fff3a1","mode":"Spiral"},
+  {"id":"frost-bloom","name":"Frost Bloom","rarity":2,"glyph":1,"color":"#49d6ff","accent":"#eadfff","mode":"Falling Particles"}
 ]

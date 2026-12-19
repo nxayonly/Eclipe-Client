@@ -63,7 +63,7 @@ try {
   const hasButton = text => `[...document.querySelectorAll('button')].some(b=>b.textContent.trim()===${JSON.stringify(text)} && !b.disabled)`
   await wait("document.body?.innerText.includes('Your Adventure.')",'Welcome did not render')
   assert.equal((await request('bootstrap')).accounts.length,0)
-  assert.equal(await request('updateConfigured'),false)
+  assert.equal(await request('updateConfigured'), true, 'The release must have a signed HTTPS update feed')
   assert.equal(await evaluate(hasButton('Sign in with Microsoft')),expectMicrosoftSignIn)
   assert.equal(await evaluate(hasButton('Open official Minecraft Launcher')),false)
   assert.equal(await evaluate(hasButton('Eclipe sign-in settings')),false)

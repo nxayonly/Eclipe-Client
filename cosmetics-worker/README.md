@@ -1,6 +1,6 @@
 # Eclipe Cosmetics Sync (Cloudflare Worker)
 
-Free multiplayer cosmetics sync backend so Eclipe Client players can see each other's equipped Capes, Wings, Hats, Crowns, and Accessories in-game.
+The existing registry publishes equipped cosmetics. Shop items stay local to the player's client. Follow [Cosmetic Shop, Coins and redemption codes](REDEMPTION.md) to manage balances, issue codes and configure the ownership service on this Worker. Keep the existing KV namespace when updating an installed Worker.
 
 ## Deploy (2 minutes, free tier)
 1. Install Wrangler or use `npx`:

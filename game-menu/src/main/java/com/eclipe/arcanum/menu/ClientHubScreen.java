@@ -22,7 +22,7 @@ final class ClientHubScreen extends GameplayScreen {
         int center = width / 2;
         int cardWidth = Math.min(160, width - 20);
         int cardHeight = Math.round(cardWidth * BANNER_HEIGHT / (float) BANNER_WIDTH);
-        int top = Math.max(8, (height - cardHeight - 62) / 2);
+        int top = Math.max(8, (height - cardHeight - 84) / 2);
         addRenderableWidget(new GameplayUi.Button(center - cardWidth / 2, top, cardWidth, cardHeight, "Modules", -1,
             () -> minecraft.setScreen(new ModulesScreen(this))) {
             @Override
@@ -34,9 +34,12 @@ final class ClientHubScreen extends GameplayScreen {
         int buttonWidth = Math.min(136, width - 20);
         int buttonX = center - buttonWidth / 2;
         int cosmeticsY = top + cardHeight + 7;
-        int editorY = cosmeticsY + BUTTON_HEIGHT + 5;
+        int shopY = cosmeticsY + BUTTON_HEIGHT + 5;
+        int editorY = shopY + BUTTON_HEIGHT + 5;
         button(buttonX, cosmeticsY, buttonWidth, BUTTON_HEIGHT, "COSMETICS", 4,
             () -> minecraft.setScreen(new GameplayWardrobeScreen(this)));
+        button(buttonX, shopY, buttonWidth, BUTTON_HEIGHT, "SHOP", 5,
+            () -> minecraft.setScreen(new ShopScreen(this)));
         button(buttonX, editorY, buttonWidth, BUTTON_HEIGHT, "HUD EDITOR", 3,
             () -> minecraft.setScreen(new HudEditorScreen(this)));
         returnHintY = editorY + BUTTON_HEIGHT + 8;

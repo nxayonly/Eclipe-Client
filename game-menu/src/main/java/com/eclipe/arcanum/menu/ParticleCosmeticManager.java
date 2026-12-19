@@ -30,6 +30,7 @@ public final class ParticleCosmeticManager {
 
     static void tick(Minecraft client) {
         Player player = client.player;
+        if (player != null && (world != client.level || owner != player)) CosmeticOwnershipManager.refresh();
         if (world != client.level) {
             animationSeconds = 0;
             animationPaused = true;
@@ -111,6 +112,23 @@ public final class ParticleCosmeticManager {
 
     private static void renderLocal(PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera, ParticleCosmetic cosmetic,
                                     double time, Vec3 position, float partialTick, boolean lowSpec, boolean firstPerson) {
+        if (CosmeticUnlockRegistry.exclusive(cosmetic)) {
+            Player player = Minecraft.getInstance().player;
+            if (player == null) return;
+            Vec3 feet = player.getPosition(partialTick);
+            Vec3 offset = feet.subtract(camera.pos);
+            if (offset.lengthSqr() > 48*48) return;
+            double prone = player.isFallFlying() ? Math.min(1, (player.getFallFlyingTicks()+partialTick)/8d)
+                : player.getSwimAmount(partialTick);
+            double tilt = prone * Math.toRadians(90 + player.getXRot(partialTick));
+            if (firstPerson && prone > .1) return;
+            double head = player.isCrouching() ? 1.5 : 1.8;
+            ExclusiveCosmeticManager.submit(pose, collector, offset, camera.orientation, cosmetic, time,
+                lowSpec || offset.lengthSqr() > 14*14, firstPerson, head, tilt,
+                Math.toRadians(player.getPreciseBodyRotation(partialTick)),
+                age -> LOCAL_TRAIL.offset(age, feet, partialTick));
+            return;
+        }
         ParticleSettings config = MenuPreferences.get().particleSettings(cosmetic);
         if (firstPerson ? !config.firstPerson : !config.thirdPerson) return;
         var frame = ParticleEmitter.sample(cosmetic, config, time, lowSpec ? 24 : 64,

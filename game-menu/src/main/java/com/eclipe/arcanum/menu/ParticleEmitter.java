@@ -76,6 +76,33 @@ final class ParticleEmitter {
         double height = config.vertical;
         double radius = config.radius;
         switch (cosmetic.id()) {
+            case "solar-flare" -> {
+                // Twin comets orbit on opposite sides of a tilted ellipse.
+                for (int side = 0; side < 2; side++) {
+                    for (int i = 0; i < 13; i++) {
+                        double a = spin * 1.6 + side * Math.PI - i * .075;
+                        float fade = 1 - i / 13f;
+                        sprites.add(new Sprite(Math.cos(a) * radius * 1.18, height + 1 + Math.sin(a) * .68,
+                            Math.sin(a) * radius, config.size * fade * (i == 0 ? 1.85f : .82f), (float)a,
+                            i == 0 ? CROWN_STAR : 0, color(cosmetic, config, time, i / 13., i < 3, config.opacity * fade)));
+                    }
+                }
+            }
+            case "frost-bloom" -> {
+                // Trace a six-petal ice flower beneath the falling crystals.
+                for (int i = 0; i < 48; i++) {
+                    double a = i * TURN / 48, b = (i + 1) * TURN / 48;
+                    double r = radius * (.24 + .94 * Math.abs(Math.sin(3 * a)));
+                    double next = radius * (.24 + .94 * Math.abs(Math.sin(3 * b)));
+                    a += spin * .24;
+                    b += spin * .24;
+                    double y = height + .1 + .035 * Math.sin(3 * time);
+                    lines.add(new Line(Math.cos(a) * r, y, Math.sin(a) * r, Math.cos(b) * next, y,
+                        Math.sin(b) * next, config.size * .10f, color));
+                    if (i % 8 == 4) sprites.add(new Sprite(Math.cos(a) * r, y + .08, Math.sin(a) * r,
+                        config.size, (float)spin, 1, color));
+                }
+            }
             case "dragon" -> {
                 double x = Math.cos(spin) * radius, z = Math.sin(spin) * radius;
                 double y = height + 1.32 + Math.sin(spin * 2) * .24;

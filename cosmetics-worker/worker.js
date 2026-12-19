@@ -1,4 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
+import { RedemptionStore, rewards, routeRedemption } from "./redemption.js";
 
 const UUID_RE = /^[0-9a-f]{32}$|^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TTL_MS = 24 * 60 * 60 * 1000;
@@ -59,6 +60,11 @@ export class CosmeticsRegistry extends DurableObject {
       ctx.storage.kv.put("migration_started", started);
     }
     this.legacyUntil = started + TTL_MS;
+  }
+
+  redemption(path, ip, token, body) {
+    this.store ??= new RedemptionStore(this.state.storage);
+    return this.store.handle(this.env, path, ip, token, body);
   }
 
   save(uuid, profile) {
@@ -144,6 +150,7 @@ export default {
     }
 
     const url = new URL(request.url);
+    if (url.pathname.startsWith("/api/cosmetics/")) return routeRedemption(request, env, url);
     if (url.pathname === "/health") {
       return jsonResponse({ ok: true });
     }
@@ -172,6 +179,7 @@ export default {
           .filter(([slot, val]) => typeof val === "string" && slot.length <= 32 && val.length <= 64));
       }
       const color = typeof payload?.color === "string" && /^#[0-9a-fA-F]{6}$/.test(payload.color) ? payload.color : "";
+      if (rewards.includes(equipped.Particles)) delete equipped.Particles;
       const particle = equipped.Particles ? particleAppearance(payload.particle) : undefined;
       await registry.save(normalizeUuid(rawUuid), { equipped, color, chroma: payload.chroma === true, particle });
       return jsonResponse({ ok: true });

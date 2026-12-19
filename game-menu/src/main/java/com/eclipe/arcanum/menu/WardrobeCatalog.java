@@ -16,6 +16,9 @@ final class WardrobeCatalog {
     private static final int[] COLORS = {0xffac67f4, 0xffdec5ff, 0xff6b4d92, 0xffba759c, 0xffb78cff, 0xff99d9ff, 0xfff2bb68};
     static final List<Slot> SLOTS = List.of(
         new Slot("Capes", List.of()),
+        new Slot("Wings", List.of()),
+        new Slot("Accessories", List.of()),
+        new Slot("Badges", List.of()),
         new Slot("Hats", "Lunar Halo", "Shadow Horns", "Wizard Hat", "Cat Ears", "Angel Halo"),
         new Slot("Crowns", "Void Crown", "Eclipse Crown"),
         new Slot("Particles", ParticleRegistry.all().stream()
@@ -23,7 +26,7 @@ final class WardrobeCatalog {
             .toList())
     );
 
-    static final List<Extra> EXTRA = List.of(
+    static final List<Extra> EXTRA = java.util.stream.Stream.concat(List.of(
         new Extra("Capes", new Item("cape-eclipe-eclipse", "Eclipe Arcanum Cape", 0, 0xffaf54ff,
             new ClientAsset.ResourceTexture(Identifier.fromNamespaceAndPath("eclipe_menu", "capes/cape-eclipe-eclipse")))),
         new Extra("Capes", new Item("cape-sung-jin-woo", "Sung Jin-Woo Cape", 8, 0xff7c3aed,
@@ -36,7 +39,7 @@ final class WardrobeCatalog {
         new Extra("Hats", new Item("purple-halo", "Purple Halo", 5, 0xffba75ff, null)),
         new Extra("Hats", new Item("top-hat", "Top Hat", 6, 0xffffffff, null)),
         new Extra("Hats", new Item("black-hat", "Black Hat", 7, 0xffffffff, null))
-    );
+    ).stream(), ShopCatalog.WEARABLES.stream().map(ShopCatalog.Wearable::entry)).toList();
 
     record Extra(String slot, Item item) { }
 

@@ -23,8 +23,8 @@ import net.minecraft.util.FormattedCharSequence;
 final class GameplayWardrobeScreen extends GameplayScreen {
     private static final List<String> SECTIONS = List.of("Capes", "Wings", "Hats", "Accessories", "Particles", "Badges");
     private static final int[] TAB_ICONS = {4, 3, 6, 2, 5, 0};
-    private static final String[] RARITIES = {"Common", "Rare", "Epic", "Legendary", "Mythic"};
-    private static final int[] RARITY_COLORS = {0xffbab5c4, 0xff7edbec, 0xffc084fc, 0xffffce69, 0xffff8296};
+    private static final String[] RARITIES = {"Common", "Rare", "Epic", "Legendary", "Mythic", "EXCLUSIVE"};
+    private static final int[] RARITY_COLORS = {0xffbab5c4, 0xff7edbec, 0xffc084fc, 0xffffce69, 0xffff8296, 0xffc084fc};
     private static final int COLS = 3;
     private static final int GAP = 6;
     private static final int PANEL = 0xff15121f;
@@ -44,11 +44,21 @@ final class GameplayWardrobeScreen extends GameplayScreen {
     private int previewLeft, previewWidth, collectionLeft, gridX, gridWidth, gridTop, gridBottom;
     private int artHeight, cardHeight, contentHeight, positionedOffset;
     private float scrollTarget;
+    private int ownershipVersion;
 
     GameplayWardrobeScreen(Screen parent) { super(parent, "Eclipe Cosmetics Wardrobe"); }
 
+    @Override public void tick() {
+        super.tick();
+        if (ownershipVersion != CosmeticOwnershipManager.version()) rebuildWidgets();
+    }
+
     @Override
     protected void init() {
+        CosmeticOwnershipManager.refresh();
+        ownershipVersion = CosmeticOwnershipManager.version();
+        if (selectedParticle != null && CosmeticUnlockRegistry.locked(selectedParticle.equipmentId()))
+            selectedParticle = null;
         cards.clear();
         paneWidth = Math.min(width - 18, 742);
         paneHeight = Math.min(height - 18, 448);
@@ -74,8 +84,9 @@ final class GameplayWardrobeScreen extends GameplayScreen {
     private void addNavigation() {
         int right = left + paneWidth;
         control(left + 9, top + 9, 44, 19, "< Back", -1, () -> false, this::onClose);
+        addRenderableWidget(new RedeemCodeButton(right - 151, top + 9, this::redeem));
         if (!section.equals("Particles")) {
-            control(right - 126, top + 9, 61, 19, ClientSettings.global().chroma ? "Chroma ON" : "Chroma OFF", -1,
+            control(right - 217, top + 9, 61, 19, ClientSettings.global().chroma ? "Chroma ON" : "Chroma OFF", -1,
                 () -> ClientSettings.global().chroma, () -> {
                     ClientSettings.global().chroma = !ClientSettings.global().chroma;
                     ClientSettings.save();
@@ -100,18 +111,49 @@ final class GameplayWardrobeScreen extends GameplayScreen {
                 selectedParticle = null;
                 status = "";
                 scrollTarget = 0;
-                if (tab.equals("Capes")) preview.face(BACK_VIEW);
+                preview.face(rearView(tab) ? BACK_VIEW : FRONT_VIEW);
                 rebuildWidgets();
             });
         }
+    }
+
+    private void redeem() { minecraft.setScreen(new RedeemCodeScreen(this, this::showReward, this::equipReward)); }
+
+    private ParticleCosmetic reward(List<String> ids) {
+        return selectedParticle != null && ids.contains(selectedParticle.equipmentId())
+            ? selectedParticle : ParticleRegistry.find(ids.getFirst());
+    }
+
+    void showReward(List<String> ids) {
+        var item = reward(ids);
+        section = "Particles";
+        selectParticle(item);
+        scrollTarget = 0;
+        status = item.name() + " unlocked";
+        rebuildWidgets();
+        for (var card : cards) if (item.equals(card.particle)) {
+            scrollTarget = Math.min(maxScroll(), card.unscrolled - gridTop);
+            scroll = new GameplayUi.Fade(scrollTarget);
+            position(Math.round(scrollTarget));
+        }
+    }
+
+    void equipReward(List<String> ids) {
+        var item = reward(ids);
+        status = MenuPreferences.get().equip("Particles", item.equipmentId())
+            ? item.name() + " equipped" : "Could not save equipment";
+    }
+
+    private static boolean rearView(String slot) {
+        return slot.equals("Capes") || slot.equals("Wings");
     }
 
     private void addPreview() {
         int x = previewLeft + 7;
         int y = sectionTop + 22;
         int w = previewWidth - 14;
-        boolean capes = section.equals("Capes");
-        PlayerPreview replacement = new PlayerPreview(x + 1, y + 1, w - 2, sectionBottom - y - 62, BACK_VIEW);
+        boolean capes = rearView(section);
+        PlayerPreview replacement = new PlayerPreview(x + 1, y + 1, w - 2, sectionBottom - y - 62, capes ? BACK_VIEW : FRONT_VIEW);
         replacement.lookAtMouse(!capes);
         if (preview != null) replacement.copyView(preview);
         preview = addRenderableWidget(replacement);
@@ -152,7 +194,7 @@ final class GameplayWardrobeScreen extends GameplayScreen {
 
     private void addCards() {
         List<Extra> items = items();
-        int columns = section.equals("Particles") ? 4 : COLS;
+        int columns = section.equals("Particles") ? Math.clamp(gridWidth / 80, 2, 4) : COLS;
         int available = gridWidth - (columns - 1) * GAP;
         for (int i = 0; i < items.size(); i++) {
             int col = i % columns;
@@ -180,6 +222,7 @@ final class GameplayWardrobeScreen extends GameplayScreen {
             if (slots.contains(slot.name())) for (var item : slot.items()) result.add(new Extra(slot.name(), item));
         }
         for (var extra : WardrobeCatalog.EXTRA) if (slots.contains(extra.slot())) result.add(extra);
+        result.removeIf(entry -> CosmeticUnlockRegistry.locked(entry.item().id()));
         return result;
     }
 
@@ -235,12 +278,12 @@ final class GameplayWardrobeScreen extends GameplayScreen {
         drawHeading(graphics);
         drawPreviewPanel(graphics, accent);
         rounded(graphics, collectionLeft, sectionTop, right - 9 - collectionLeft, sectionBottom - sectionTop, SURFACE);
-        GameplayUi.fitted(graphics, section, gridX, sectionTop + 8, gridWidth - 50, GameplayUi.WHITE);
         String count = cards.size() + (cards.size() == 1 ? " item" : " items");
+        int countWidth = font.width(GameplayUi.text(count));
+        GameplayUi.fitted(graphics, section, gridX, sectionTop + 8, gridWidth - countWidth - 6, GameplayUi.WHITE);
         if (cards.isEmpty()) {
-            GameplayUi.centered(graphics, "Coming Soon", gridX + gridWidth / 2, (gridTop + gridBottom) / 2, MUTED);
+            GameplayUi.centered(graphics, "No items owned yet", gridX + gridWidth / 2, (gridTop + gridBottom) / 2, MUTED);
         } else {
-            int countWidth = font.width(GameplayUi.text(count));
             GameplayUi.text(graphics, count, gridX + gridWidth - countWidth, sectionTop + 8, countWidth, MUTED);
         }
 
@@ -251,15 +294,18 @@ final class GameplayWardrobeScreen extends GameplayScreen {
         for (var card : cards) if (card.visible) card.render(graphics, mouseX, mouseY, delta);
         graphics.disableScissor();
         drawScrollBar(graphics, offset, accent);
-        GameplayUi.fitted(graphics, status, gridX, gridBottom + 5, gridWidth, MUTED);
+        GameplayUi.fitted(graphics, status,
+            gridX, gridBottom + 5, gridWidth, MUTED);
         transition(graphics);
     }
 
     private void drawHeading(GuiGraphics graphics) {
-        float scale = paneWidth >= 380 ? 1.32f : 1;
+        int room = paneWidth - (section.equals("Particles") ? 218 : 284);
+        if (room < 18) return;
+        float scale = room >= 165 ? 1.32f : 1;
         graphics.pose().pushMatrix();
         graphics.pose().translate(left + 62, top + (scale > 1 ? 13 : 15)).scale(scale);
-        GameplayUi.fitted(graphics, "Cosmetics Wardrobe", 0, 0, (int) ((paneWidth - 191) / scale), GameplayUi.WHITE);
+        GameplayUi.fitted(graphics, room < 90 ? "Wardrobe" : "Cosmetics Wardrobe", 0, 0, (int) (room / scale), GameplayUi.WHITE);
         graphics.pose().popMatrix();
     }
 
@@ -333,7 +379,9 @@ final class GameplayWardrobeScreen extends GameplayScreen {
 
         private void openParticleSettings() {
             selectParticle(particle);
-            minecraft.setScreen(new ParticleSettingsScreen(GameplayWardrobeScreen.this, particle));
+            if (CosmeticUnlockRegistry.locked(particle.equipmentId())) return;
+            if (CosmeticUnlockRegistry.exclusive(particle)) minecraft.setScreen(new AuraSettingsScreen(GameplayWardrobeScreen.this, particle));
+            else minecraft.setScreen(new ParticleSettingsScreen(GameplayWardrobeScreen.this, particle));
         }
 
         private boolean overSettings(double x, double y) {
@@ -351,24 +399,42 @@ final class GameplayWardrobeScreen extends GameplayScreen {
             int tint = RARITY_COLORS[rarity];
             boolean previewed = particle != null && particle.equals(selectedParticle);
             int border = ARGB.srgbLerp(Math.max(selected * .59f, previewed ? .66f : 0) + focus * .30f, LINE, accent);
-            surface(graphics, x, y, w, cardHeight, ARGB.srgbLerp(selected * .12f + focus * .08f, PANEL, accent), border);
+            boolean exclusive = CosmeticUnlockRegistry.exclusive(particle);
+            if (exclusive) {
+                accent = 0xffa855f7;
+                float pulse = .72f + .28f * (float) Math.sin(Util.getMillis() * .005);
+                border = ARGB.srgbLerp(equipped ? pulse : previewed ? .64f : .14f + focus * .3f, 0xff593580, 0xffc084fc);
+            }
+            surface(graphics, x, y, w, cardHeight, ARGB.srgbLerp(selected * .12f + focus * .08f, exclusive ? GameplayUi.CARD : PANEL, accent), border);
             drawArt(graphics, x, y, w, tint);
             if (particle != null) {
                 boolean settingsHover = isMouseOver(mouseX, mouseY) && overSettings(mouseX, mouseY);
                 surface(graphics, x + w - 21, y + 4, 17, 17, ARGB.srgbLerp(settingsHover ? .25f : .06f, SURFACE, accent), LINE);
                 MenuArt.icon(graphics, 6, x + w - 18, y + 7, 11, GameplayUi.WHITE);
-                if (equipped) {
+                if (exclusive) {
+                    RedeemCodeButton.icon(graphics, "redeem_gift", x + 6, y + 6, 11);
+                    String badge = equipped ? "EQUIPPED" : "OWNED";
+                    int badgeWidth = Math.min(w - 13, font.width(GameplayUi.text(badge)) + 5);
+                    rounded(graphics, x + 5, y + artHeight - 9, badgeWidth, 12, 0xe055227d);
+                    compact(graphics, badge, x + 7, y + artHeight - 7, badgeWidth - 4, GameplayUi.WHITE);
+                } else if (equipped) {
                     graphics.fill(x + 8, y + 10, x + 12, y + 14, accent);
                     if (w > 77) GameplayUi.fitted(graphics, "Equipped", x + 15, y + 7, w - 38, GameplayUi.WHITE);
                 }
             }
 
-            graphics.pose().pushMatrix();
-            graphics.pose().translate(x + 6, y + artHeight + (titleLines.size() > 1 ? 7 : 11)).scale(titleScale);
-            for (int line = 0; line < Math.min(2, titleLines.size()); line++) {
-                graphics.drawString(font, titleLines.get(line), 0, line * 9, GameplayUi.WHITE, false);
+            if (exclusive) {
+                compact(graphics, particle.name(), x + 6, y + artHeight + 5, w - 12, GameplayUi.WHITE);
+                compact(graphics, entry.item().id().equals(CosmeticUnlockRegistry.WHITE) ? "White Edition" : "Black Edition",
+                    x + 6, y + artHeight + 14, w - 12, MUTED);
+            } else {
+                graphics.pose().pushMatrix();
+                graphics.pose().translate(x + 6, y + artHeight + (titleLines.size() > 1 ? 7 : 11)).scale(titleScale);
+                for (int line = 0; line < Math.min(2, titleLines.size()); line++) {
+                    graphics.drawString(font, titleLines.get(line), 0, line * 9, GameplayUi.WHITE, false);
+                }
+                graphics.pose().popMatrix();
             }
-            graphics.pose().popMatrix();
 
             int footer = y + cardHeight - 20;
             graphics.fill(x + 6, footer, x + w - 6, footer + 1, LINE);
@@ -376,7 +442,7 @@ final class GameplayWardrobeScreen extends GameplayScreen {
             int actionX = x + w - actionWidth - 5;
             int rarityWidth = actionX - x - 15;
             if (particle != null) {
-                GameplayUi.fitted(graphics, RARITIES[rarity], x + 6, footer - 10, w - 12, tint);
+                compact(graphics, RARITIES[rarity], x + 6, footer - 10, w - 12, tint);
             } else if (rarityWidth >= 21) {
                 graphics.fill(x + 7, footer + 9, x + 10, footer + 12, tint);
                 GameplayUi.fitted(graphics, RARITIES[rarity], x + 14, footer + 7, rarityWidth, tint);
@@ -384,19 +450,33 @@ final class GameplayWardrobeScreen extends GameplayScreen {
             rounded(graphics, actionX, footer + 3, actionWidth, 14, ARGB.srgbLerp(.13f + focus * .10f + selected * .20f, SURFACE, accent));
             String action = equipped ? "Unequip" : "Equip";
             int actionText = Math.min(actionWidth - 4, font.width(GameplayUi.text(action)));
-            GameplayUi.fitted(graphics, action, actionX + (actionWidth - actionText) / 2, footer + 6, actionText, GameplayUi.WHITE);
+            compact(graphics, action, actionX + (actionWidth - actionText) / 2, footer + 6, actionText, GameplayUi.WHITE);
+        }
+
+        private void compact(GuiGraphics graphics, String label, int x, int y, int width, int color) {
+            float scale = Math.min(1, width / (float) font.width(GameplayUi.text(label)));
+            graphics.pose().pushMatrix();
+            graphics.pose().translate(x, y + 4 * (1 - scale)).scale(scale);
+            graphics.drawString(font, GameplayUi.text(label), 0, 0, color, false);
+            graphics.pose().popMatrix();
         }
 
         private void drawArt(GuiGraphics graphics, int x, int y, int w, int tint) {
             int artY = y + 4;
             int center = x + w / 2;
-            rounded(graphics, x + 4, artY, w - 8, artHeight, ARGB.srgbLerp(.10f, SURFACE, tint));
+            int background = ARGB.srgbLerp(.10f, SURFACE, tint);
+            rounded(graphics, x + 4, artY, w - 8, artHeight, background);
+            if (CosmeticUnlockRegistry.exclusive(particle)) {
+                AuraPreviewRenderer.thumbnail(graphics, particle, x + 5, artY + 1, w - 10, artHeight - 2, gridTop, gridBottom);
+                return;
+            }
             if (particle != null) {
                 var settings = MenuPreferences.get().particleSettings(particle);
                 graphics.enableScissor(x + 5, artY + 1, x + w - 5, artY + artHeight - 1);
                 double time = MenuPreferences.get().motion() ? Util.getMillis() / 1000d : 0;
+                float scale = Math.min(artHeight / 2.6f, (w - 10) / 3.3f);
                 ParticlePreviewRenderer.draw(graphics, ParticleEmitter.sample(particle, settings, time, 16, null),
-                    center, artY + artHeight - 6, Math.min(artHeight / 2.5f, (w - 10) / 3.3f), settings.glow,
+                    center, artY + artHeight - 2 - Math.round(scale * .32f), scale, settings.glow,
                     ParticlePreviewRenderer.Layer.ALL);
                 graphics.disableScissor();
                 return;
@@ -404,7 +484,9 @@ final class GameplayWardrobeScreen extends GameplayScreen {
             int artSize = Math.min(w - 14, artHeight - 8);
             MenuArt.rim(graphics, center - artSize / 2, artY + (artHeight - artSize) / 2, artSize, artSize, .33f);
             Item item = entry.item();
-            if (item.cape() != null) {
+            if (ShopCatalog.wearable(item.id())) {
+                ShopCatalog.icon(graphics, item, center, artY + artHeight / 2, artSize);
+            } else if (item.cape() != null) {
                 int capeWidth = artSize * 10 / 16;
                 int capeY = artY + (artHeight - artSize) / 2;
                 graphics.blit(RenderPipelines.GUI_TEXTURED, item.cape().texturePath(), center - capeWidth / 2,
@@ -422,10 +504,11 @@ final class GameplayWardrobeScreen extends GameplayScreen {
     }
 
     private void equip(Extra entry) {
+        if (CosmeticUnlockRegistry.locked(entry.item().id())) return;
         boolean equipped = equipped(entry);
         if (MenuPreferences.get().equip(entry.slot(), equipped ? "" : entry.item().id())) {
             status = entry.item().label() + (equipped ? " unequipped" : " equipped");
-            if (entry.slot().equals("Capes")) preview.face(BACK_VIEW);
+            if (rearView(entry.slot())) preview.face(BACK_VIEW);
             if (entry.slot().equals("Particles")) selectParticle(equipped ? null : ParticleRegistry.find(entry.item().id()));
         } else status = "Could not save equipment";
     }

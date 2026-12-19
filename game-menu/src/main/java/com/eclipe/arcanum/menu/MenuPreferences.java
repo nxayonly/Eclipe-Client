@@ -24,6 +24,9 @@ final class MenuPreferences {
     private final Map<String, ParticleSettings> particleDefaults = new HashMap<>();
 
     private MenuPreferences() {
+        if (options.receipts == null) options.receipts = new HashMap<>();
+        if (options.particlesByAccount == null) options.particlesByAccount = new HashMap<>();
+        if (options.auras == null) options.auras = new HashMap<>();
         if (options.particleSettings == null) options.particleSettings = new HashMap<>();
         for (var cosmetic : ParticleRegistry.all()) {
             particleDefaults.put(cosmetic.equipmentId(), ParticleSettings.defaults(cosmetic));
@@ -44,6 +47,17 @@ final class MenuPreferences {
     }
 
     String equipment(String slot) {
+        if (slot.equals("Particles")) {
+            String item = options.particlesByAccount.get(CosmeticOwnershipManager.account());
+            if (item != null) return CosmeticUnlockRegistry.locked(item) ? "" : item;
+            String original = originalEquipment(slot);
+            return CosmeticUnlockRegistry.sold(original) ? "" : original;
+        }
+        String item = originalEquipment(slot);
+        return CosmeticUnlockRegistry.locked(item) ? "" : item;
+    }
+
+    private String originalEquipment(String slot) {
         if (options.equipped != null && options.equipped.containsKey(slot)) {
             return options.equipped.get(slot);
         }
@@ -51,6 +65,9 @@ final class MenuPreferences {
     }
 
     boolean equip(String slot, String item) {
+        if (CosmeticUnlockRegistry.locked(item)) return false;
+        if (CosmeticUnlockRegistry.sold(item) && WardrobeCatalog.find(slot, item) == null) return false;
+        if (slot.equals("Particles")) return saveEquipment(options.equipped, item);
         Map<String, String> previous = options.equipped;
         options.equipped = previous == null ? new HashMap<>() : new HashMap<>(previous);
         options.equipped.put(slot, item);
@@ -75,21 +92,32 @@ final class MenuPreferences {
         return false;
     }
 
-    boolean resetEquipment() {
-        Map<String, String> previous = options.equipped;
-        options.equipped = null;
+    AuraSettings aura(ParticleCosmetic cosmetic) {
+        String key = CosmeticOwnershipManager.account() + "/" + cosmetic.equipmentId();
+        return options.auras.computeIfAbsent(key, ignored -> new AuraSettings());
+    }
+
+    private boolean saveEquipment(Map<String, String> equipment, String particle) {
+        String account = CosmeticOwnershipManager.account();
+        String previousParticle = options.particlesByAccount.remove(account);
+        if (particle != null) options.particlesByAccount.put(account, particle);
+        var previous = options.equipped;
+        options.equipped = equipment;
         if (save()) return true;
         options.equipped = previous;
+        options.particlesByAccount.remove(account);
+        if (previousParticle != null) options.particlesByAccount.put(account, previousParticle);
         return false;
     }
 
+    boolean resetEquipment() {
+        return saveEquipment(null, null);
+    }
+
     boolean clearEquipment() {
-        Map<String, String> previous = options.equipped;
-        options.equipped = new HashMap<>();
-        for (var slot : WardrobeCatalog.SLOTS) options.equipped.put(slot.name(), "");
-        if (save()) return true;
-        options.equipped = previous;
-        return false;
+        var cleared = new HashMap<String, String>();
+        for (var slot : WardrobeCatalog.SLOTS) cleared.put(slot.name(), "");
+        return saveEquipment(cleared, "");
     }
 
     boolean save() {
@@ -146,6 +174,9 @@ final class MenuPreferences {
         String cosmeticsUrl;
         Map<String, String> equipped;
         Map<String, ParticleSettings> particleSettings = new HashMap<>();
+        Map<String, String> particlesByAccount = new HashMap<>();
+        Map<String, RedemptionResult> receipts = new HashMap<>();
+        Map<String, AuraSettings> auras = new HashMap<>();
     }
 
     static final class Profile {

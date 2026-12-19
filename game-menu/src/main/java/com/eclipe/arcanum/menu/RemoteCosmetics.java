@@ -29,7 +29,7 @@ import net.minecraft.client.Minecraft;
 import org.slf4j.Logger;
 
 final class RemoteCosmetics {
-    private static final String DEFAULT_URL = "https://eclipe-cosmetics-sync.eclipeclient.workers.dev";
+    static final String DEFAULT_URL = "https://eclipe-cosmetics-sync.eclipeclient.workers.dev";
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Gson GSON = new Gson();
     private static final long CACHE_TTL_MS = 30_000L;
@@ -210,7 +210,7 @@ final class RemoteCosmetics {
             for (var entry : equipped.entrySet()) {
                 if (entry.getValue().isJsonPrimitive()) {
                     WardrobeCatalog.Item item = WardrobeCatalog.find(entry.getKey(), entry.getValue().getAsString());
-                    if (item != null) items.put(entry.getKey(), item);
+                    if (item != null && !CosmeticUnlockRegistry.sold(item.id())) items.put(entry.getKey(), item);
                 }
             }
         }
@@ -253,7 +253,7 @@ final class RemoteCosmetics {
         Map<String, String> result = new HashMap<>();
         for (WardrobeCatalog.Slot slot : WardrobeCatalog.SLOTS) {
             WardrobeCatalog.Item active = WardrobeCatalog.active(slot.name());
-            if (active != null) result.put(slot.name(), active.id());
+            if (active != null && !CosmeticUnlockRegistry.sold(active.id())) result.put(slot.name(), active.id());
         }
         return result;
     }

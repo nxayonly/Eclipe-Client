@@ -159,6 +159,7 @@ final class MenuScreens {
             button(x + available - 22, 36, 22, ">", -1, () -> changeCategory(1));
             int row = 60;
             for (WardrobeCatalog.Item item : slot.items()) {
+                if (CosmeticUnlockRegistry.locked(item.id())) continue;
                 boolean selected = item.id().equals(preferences.equipment(slot.name()));
                 button(x, row, available, (selected ? "✓ " : "  ") + item.label(), -1, () -> {
                     status = preferences.equip(slot.name(), selected ? "" : item.id()) ? "" : "Equipment could not be saved.";

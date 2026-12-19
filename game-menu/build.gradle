@@ -13,6 +13,8 @@ version = providers.gradleProperty('clientVersion').getOrElse(new JsonSlurper().
 base.archivesName = 'eclipe-arcanum-menu-1.21.11'
 
 dependencies {
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.2'
     minecraft 'com.mojang:minecraft:1.21.11'
     mappings loom.officialMojangMappings()
     modImplementation 'net.fabricmc:fabric-loader:0.17.3'
@@ -33,6 +35,9 @@ java {
 
 processResources {
     inputs.file launcherConfig
+    def receiptKey = providers.gradleProperty('redeemPublicKey').getOrElse('')
+    inputs.property 'receiptKey', receiptKey
+    filesMatching('eclipe-receipt.pub') { expand(receiptKey: receiptKey) }
     inputs.property 'eclipeClientVersion', project.version
     filesMatching('fabric.mod.json') {
         expand(version: project.version)
@@ -82,6 +87,8 @@ jar {
     preserveFileTimestamps = false
     reproducibleFileOrder = true
 }
+
+test { useJUnitPlatform() }
 
 tasks.register('bundleLauncher', Copy) {
     dependsOn remapJar

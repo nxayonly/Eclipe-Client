@@ -1,0 +1,7 @@
+[
+  {"slot":"Capes","id":"cape-starfall","name":"Starfall Cape","tint":"#aa88ff"},
+  {"slot":"Wings","id":"wings-aurora","name":"Aurora Wings","tint":"#58e7fb"},
+  {"slot":"Hats","id":"hat-neon-kitty","name":"Kitty Headset","tint":"#ff81c7"},
+  {"slot":"Accessories","id":"pet-ember","name":"Ember Fox","tint":"#ff995f"},
+  {"slot":"Badges","id":"badge-solstice","name":"Solstice Pin","tint":"#ffcf61"}
+]

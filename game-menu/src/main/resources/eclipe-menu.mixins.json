@@ -3,6 +3,7 @@
   "package": "com.eclipe.arcanum.menu.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "AuraPreviewMixin", "AuraGuiAccessor", "AuraRenderTypeAccessor",
     "AvatarRendererMixin", "AvatarRenderStateMixin", "SkinTextureDownloaderMixin", "TitleScreenMixin",
     "GameplayInputMixin", "GameplayMouseMixin", "GameplayTickMixin", "GameplayHudMixin",
     "GameplayCameraMixin", "GameplayHandsMixin", "GameplayFireMixin", "GameplayFeedbackMixin", "GameplayAttackMixin",

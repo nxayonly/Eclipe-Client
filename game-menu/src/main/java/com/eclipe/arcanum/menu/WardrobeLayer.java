@@ -43,10 +43,13 @@ public final class WardrobeLayer extends RenderLayer<AvatarRenderState, PlayerMo
         SkinLayers.submit(pose, collector, light, state, getParentModel());
         WardrobeCatalog.Item hat = CosmeticsManager.equipped(state, "Hats");
         WardrobeCatalog.Item crown = CosmeticsManager.equipped(state, "Crowns");
+        ShopModels.body(pose, collector, light, state, getParentModel());
         pose.pushPose();
         getParentModel().head.translateAndRotate(pose);
         if (hat != null) {
-            if (hat.index() == 6 || hat.index() == 7) {
+            if (hat.id().equals("hat-neon-kitty")) {
+                ShopModels.headset(pose, collector, light);
+            } else if (hat.index() == 6 || hat.index() == 7) {
                 ModelPart part = hat.index() == 6 ? TOP_HAT : BLACK_HAT;
                 RenderType mat = hat.index() == 6 ? HAT_TOP_MATERIAL : HAT_BLACK_MATERIAL;
                 collector.submitModelPart(part, pose, mat, light, OverlayTexture.NO_OVERLAY, null, false, false, 0xffffffff, null, 0);
@@ -69,7 +72,7 @@ public final class WardrobeLayer extends RenderLayer<AvatarRenderState, PlayerMo
         collector.submitModelPart(part, pose, MATERIAL, light, OverlayTexture.NO_OVERLAY, null, false, false, color, null, 0);
     }
 
-    private static ModelPart shape(float... boxes) {
+    static ModelPart shape(float... boxes) {
         CubeListBuilder cubes = CubeListBuilder.create();
         for (int i = 0; i < boxes.length; i += 6) {
             cubes.texOffs(0, 0).addBox(boxes[i], boxes[i + 1], boxes[i + 2], boxes[i + 3], boxes[i + 4], boxes[i + 5]);

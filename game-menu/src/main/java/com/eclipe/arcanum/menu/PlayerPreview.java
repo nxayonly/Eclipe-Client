@@ -77,7 +77,14 @@ final class PlayerPreview extends AbstractWidget {
         int center = getX() + getWidth() / 2;
         int modelHeight = getHeight() - 17;
         int middle = getY() + modelHeight / 2;
-        int scale = Math.round(Math.min(modelHeight * 48 / 100, getWidth() * 6 / 10) * smoothZoom.to(zoom, 155));
+        ParticleCosmetic effect = state.offer == null && particlePreview == null ? ParticleCosmeticManager.equipped() : particlePreview;
+        boolean aura = CosmeticUnlockRegistry.exclusive(effect);
+        state.aura = aura ? effect : null;
+        // Reserve the halo and ground ring space even when changing or clearing a particle.
+        boolean wearable = state.offer != null && effect == null;
+        float span = !wearable ? 2.86f : state.offer.slot().equals("Wings") ? 2.65f : 1.75f;
+        float fit = Math.min(modelHeight / (wearable ? 2.55f : 3.06f), getWidth() / span);
+        int scale = Math.round(fit * smoothZoom.to(zoom, 155));
         boolean motion = preferences.motion();
         float time = motion ? (now - origin) / 1000f * preferences.animationSpeed() : 0f;
         float smooth = motion ? 1f - (float) Math.exp(-Math.min(50, now - previousFrame) / 76f) : 1f;
@@ -92,19 +99,19 @@ final class PlayerPreview extends AbstractWidget {
 
         MenuArt.rim(graphics, center - scale, middle - scale, scale * 2, scale * 2, .28f);
         MenuArt.rim(graphics, center - scale, middle + scale * 6 / 10, scale * 2, Math.max(8, scale / 2), .43f);
-        ParticleCosmetic effect = particlePreview == null ? ParticleCosmeticManager.equipped() : particlePreview;
-        ParticleSettings settings = effect == null ? null : settingsPreview == null ? preferences.particleSettings(effect) : settingsPreview;
-        ParticleEmitter.Frame frame = effect == null ? null : ParticleEmitter.sample(effect, settings, time,
+        ParticleSettings settings = effect == null || aura ? null : settingsPreview == null ? preferences.particleSettings(effect) : settingsPreview;
+        ParticleEmitter.Frame frame = settings == null ? null : ParticleEmitter.sample(effect, settings, time,
             preferences.profile.lowPerformance ? 16 : 40, null);
-        int feet = middle + Math.round(scale * .88f);
+        float anchor = (wearable ? 1.05f : 1.17f) + Mth.sin(time * 1.9f) * .012f;
+        int feet = middle + Math.round(scale * anchor);
         if (frame != null) {
             graphics.enableScissor(getX(), getY(), getX() + getWidth(), getY() + modelHeight);
             ParticlePreviewRenderer.draw(graphics, frame, center, feet, scale, settings.glow, ParticlePreviewRenderer.Layer.BEHIND);
-        } else if (motion && preferences.options.particles) {
+        } else if (!aura && motion && preferences.options.particles) {
             MenuArt.particles(graphics, center - scale, getY(), scale * 2, modelHeight, time, 8, 0xffdb9cff);
         }
 
-        state.skin = textures.equippedSkin();
+        state.skin = textures.equippedSkin(state.offer);
         state.bodyRot = yaw + Mth.sin(time * 1.4f) * 2.7f;
         state.yRot = lookYaw;
         state.xRot = lookPitch;
@@ -112,8 +119,8 @@ final class PlayerPreview extends AbstractWidget {
         state.capeFlap = 4f + Mth.sin(time * 2.2f) * 2f;
         state.capeLean = 7.5f + Mth.sin(time * 1.6f) * 3f;
         state.capeLean2 = Mth.sin(time * 1.85f) * 4f;
-        rotation.rotationZ(Mth.PI).rotateX(.10f);
-        translation.y = .90f + Mth.sin(time * 1.9f) * .012f;
+        rotation.rotationZ(Mth.PI).rotateX(.21f);
+        translation.y = anchor;
         graphics.submitEntityRenderState(state, Math.max(1, scale), translation, rotation, null,
             getX(), getY(), getX() + getWidth(), getY() + modelHeight);
         if (frame != null) {
@@ -142,6 +149,13 @@ final class PlayerPreview extends AbstractWidget {
         particlePreview = cosmetic;
         settingsPreview = config;
     }
+    void tryOn(WardrobeCatalog.Extra offer) {
+        setTooltip(null);
+        state.offer = offer;
+        previewParticle(ParticleRegistry.find(offer.item().id()), null);
+        state.showCape = offer.slot().equals("Capes");
+        lookAtMouse = false;
+    }
     void spin() { spinning = !spinning; }
     boolean spinning() { return spinning; }
     void zoom(float step) { zoom = Math.clamp(zoom + step, .60f, 1.70f); }
@@ -164,7 +178,10 @@ final class PlayerPreview extends AbstractWidget {
         defaultButtonNarrationText(output);
     }
 
-    static final class RenderState extends AvatarRenderState { }
+    static final class RenderState extends AvatarRenderState {
+        ParticleCosmetic aura;
+        WardrobeCatalog.Extra offer;
+    }
 
     private static final class Textures {
         private final MenuPreferences.Profile profile;
@@ -188,10 +205,10 @@ final class PlayerPreview extends AbstractWidget {
             launcherCape = download(downloader, cache, profile.capeUrl, false);
         }
 
-        PlayerSkin equippedSkin() {
+        PlayerSkin equippedSkin(WardrobeCatalog.Extra offer) {
             PlayerSkin source = official.get();
             ClientAsset.Texture body = launcherBody.getNow(null);
-            WardrobeCatalog.Item capeItem = WardrobeCatalog.active("Capes");
+            WardrobeCatalog.Item capeItem = offer == null ? WardrobeCatalog.active("Capes") : offer.item();
             ClientAsset.Texture cape = capeItem == null ? launcherCape.getNow(null) : WardrobeCatalog.capeTexture(capeItem);
             if (source != lastSource || body != lastBody || cape != lastCape) {
                 lastSource = source;

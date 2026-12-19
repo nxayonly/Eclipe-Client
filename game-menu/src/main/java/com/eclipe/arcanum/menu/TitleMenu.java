@@ -76,6 +76,7 @@ public final class TitleMenu {
     }
 
     public List<AbstractWidget> widgets(List<AbstractWidget> originals, Component multiplayerReason) {
+        CosmeticOwnershipManager.refresh();
         Map<String, AbstractButton> actions = new HashMap<>();
         AbstractButton flashbackButton = null;
         for (AbstractWidget original : originals) {
@@ -119,7 +120,7 @@ public final class TitleMenu {
         widgets.add(vanilla(actions, "menu.options", 6, menuX, menuY, firstWidth, rowHeight, null));
         widgets.add(vanilla(actions, "menu.quit", 7, menuX + firstWidth + gap, menuY, menuWidth - firstWidth - gap, rowHeight, null));
 
-        // Top-right icon bar: Flashback, Essential, Cosmetics, Eclipe Settings
+        // Top-right icon bar
         int iconSize = 22;
         int iconGap = 5;
         int topY = 12;
@@ -127,6 +128,16 @@ public final class TitleMenu {
         widgets.add(topIcon("Eclipe Settings", 5, topX, topY, iconSize, this::openSettings));
         topX -= iconSize + iconGap;
         widgets.add(topIcon("Cosmetics", 4, topX, topY, iconSize, () -> client.setScreen(new GameplayWardrobeScreen(screen))));
+        topX -= iconSize + iconGap;
+        var shop = new MenuButton(topX, topY, iconSize, iconSize, Component.empty(), -1,
+            input -> schedule(() -> client.setScreen(new ShopScreen(screen)))) {
+            @Override protected void renderContents(GuiGraphics g, int mx, int my, float delta) {
+                super.renderContents(g, mx, my, delta);
+                RedeemCodeButton.icon(g, "redeem_gift", getX() + 4, getY() + 4, 14);
+            }
+        };
+        shop.setTooltip(Tooltip.create(Component.literal("Shop")));
+        widgets.add(shop);
         if (essentialShortcut) {
             topX -= iconSize + iconGap;
             widgets.add(topIcon("Essential", 1, topX, topY, iconSize, () -> EssentialTitleCompat.open(screen)));
@@ -143,9 +154,10 @@ public final class TitleMenu {
             }));
         }
 
-        int avatarWidth = Math.min(width * 34 / 100, 270);
-        int avatarTop = Math.max(contentTop, height * 28 / 100);
-        widgets.add(new PlayerPreview(margin / 2, avatarTop, avatarWidth, height - avatarTop - 40, 192));
+        int avatarWidth = Math.min(width * 42 / 100, 404);
+        int avatarTop = Math.max(42, height * 16 / 100);
+        int avatarX = Math.max(4, margin / 2 - (avatarWidth - Math.min(width * 38 / 100, 362)) / 2);
+        widgets.add(new PlayerPreview(avatarX, avatarTop, avatarWidth, height - avatarTop - 40, 192));
         int creditsWidth = client.font.width(copyright);
         AbstractButton credits = actions.get("title.credits");
         if (credits != null) {

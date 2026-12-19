@@ -54,6 +54,8 @@ public final class CosmeticsManager {
     }
 
     static WardrobeCatalog.Item equipped(AvatarRenderState state, String slot) {
+        if (state instanceof PlayerPreview.RenderState preview && preview.offer != null)
+            return preview.offer.slot().equals(slot) ? preview.offer.item() : null;
         if (state instanceof PlayerPreview.RenderState || ((LocalState) state).eclipe$hasLocalCosmetics()) {
             return WardrobeCatalog.active(slot);
         }
